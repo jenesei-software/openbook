@@ -114,12 +114,16 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
           loader = async (index) => {
             const name = names[index];
             const extracted = extractor.extract({ files: [name] });
+            // Consume the whole iterator: stopping early leaves unrar's archive state open
+            // and breaks every following extraction.
+            let bytes: Uint8Array | undefined;
             for (const file of extracted.files) {
               if (file.fileHeader.name === name && file.extraction) {
-                return new Blob([file.extraction as unknown as BlobPart]);
+                bytes = file.extraction;
               }
             }
-            throw new Error('Page not found in archive.');
+            if (!bytes) throw new Error('Page not found in archive.');
+            return new Blob([bytes as unknown as BlobPart]);
           };
         }
 

@@ -72,6 +72,37 @@ function markPublisherAlignment(contents: any): void {
   }
 }
 
+const marginPatchedContents = new WeakSet<object>();
+
+function applyBodyMargin(contents: any, margin: number): void {
+  try {
+    const body = contents?.document?.body as HTMLElement | undefined;
+    if (!body) return;
+    // epub.js writes padding-left/right inline with !important on every layout pass
+    // (gap/2), so a stylesheet rule alone cannot change the margins.
+    body.style.setProperty('padding-left', `${margin}px`, 'important');
+    body.style.setProperty('padding-right', `${margin}px`, 'important');
+  } catch {
+    // The content document can be detached mid-navigation.
+  }
+}
+
+function installMarginOverride(contents: any, margin: number): void {
+  contents.__obMargin = margin;
+  applyBodyMargin(contents, margin);
+  if (!contents || typeof contents !== 'object' || marginPatchedContents.has(contents)) return;
+  marginPatchedContents.add(contents);
+  for (const method of ['columns', 'size'] as const) {
+    const original = contents[method];
+    if (typeof original !== 'function') continue;
+    contents[method] = function patchedLayout(this: any, ...args: any[]) {
+      const result = original.apply(this, args);
+      applyBodyMargin(contents, contents.__obMargin ?? margin);
+      return result;
+    };
+  }
+}
+
 export function applyEpubContentStyles(contents: any, settings: ReaderSettings, theme: ReaderThemeColors): void {
   try {
     const doc: Document = contents.document;
@@ -84,6 +115,7 @@ export function applyEpubContentStyles(contents: any, settings: ReaderSettings, 
       doc.head.appendChild(style);
     }
     style.textContent = styleCss(settings, theme);
+    installMarginOverride(contents, settings.margin);
   } catch {
     // The content document can be detached mid-navigation.
   }

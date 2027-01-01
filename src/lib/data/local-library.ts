@@ -232,14 +232,17 @@ async function inspectCbr(file: File): Promise<LocalImportInfo> {
   const first = naturalSort(images)[0];
   if (!first) return {};
   const extracted = extractor.extract({ files: [first] });
+  // Drain the iterator completely so the wasm extractor closes its archive state.
+  let bytes: Uint8Array | undefined;
   for (const entry of extracted.files) {
     if (entry.fileHeader.name === first && entry.extraction) {
-      return {
-        cover: new Blob([entry.extraction as unknown as BlobPart], { type: mimeForName(first) }),
-      };
+      bytes = entry.extraction;
     }
   }
-  return {};
+  if (!bytes) return {};
+  return {
+    cover: new Blob([bytes as unknown as BlobPart], { type: mimeForName(first) }),
+  };
 }
 
 async function archiveKindOfFile(file: File): Promise<'zip' | 'rar' | 'unknown'> {

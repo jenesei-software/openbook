@@ -28,6 +28,13 @@ function naturalSort(names: string[]): string[] {
   return [...names].sort((a, b) => collator.compare(a.replace(/\\/g, '/'), b.replace(/\\/g, '/')));
 }
 
+function archiveKind(data: ArrayBuffer): 'zip' | 'rar' | 'unknown' {
+  const bytes = new Uint8Array(data, 0, Math.min(4, data.byteLength));
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return 'zip';
+  if (bytes[0] === 0x52 && bytes[1] === 0x61 && bytes[2] === 0x72 && bytes[3] === 0x21) return 'rar';
+  return 'unknown';
+}
+
 interface ComicViewProps extends ReaderViewProps {
   format: 'cbz' | 'cbr';
 }
@@ -72,8 +79,10 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
       try {
         let names: string[] = [];
         let loader: (index: number) => Promise<Blob>;
+        const kind = archiveKind(data);
+        const zipArchive = kind === 'zip' || (kind === 'unknown' && format === 'cbz');
 
-        if (format === 'cbz') {
+        if (zipArchive) {
           const JSZip = (await import('jszip')).default;
           const zip = await JSZip.loadAsync(data);
           if (disposed) return;

@@ -242,12 +242,22 @@ async function inspectCbr(file: File): Promise<LocalImportInfo> {
   return {};
 }
 
+async function archiveKindOfFile(file: File): Promise<'zip' | 'rar' | 'unknown'> {
+  const bytes = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return 'zip';
+  if (bytes[0] === 0x52 && bytes[1] === 0x61 && bytes[2] === 0x72 && bytes[3] === 0x21) return 'rar';
+  return 'unknown';
+}
+
 async function inspectLocalBook(file: File, format: BookFormat): Promise<LocalImportInfo> {
   try {
     if (format === 'epub') return await inspectEpub(file);
     if (format === 'pdf') return await inspectPdf(file);
-    if (format === 'cbz') return await inspectCbz(file);
-    if (format === 'cbr') return await inspectCbr(file);
+    if (format === 'cbz' || format === 'cbr') {
+      const kind = await archiveKindOfFile(file);
+      if (kind === 'zip' || (kind === 'unknown' && format === 'cbz')) return await inspectCbz(file);
+      return await inspectCbr(file);
+    }
   } catch {
     // Metadata and cover extraction are best-effort.
   }

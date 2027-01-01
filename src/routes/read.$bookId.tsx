@@ -620,6 +620,16 @@ function ReadPage() {
         )}
       </div>
 
+      {chrome && showReader && !sheet && !noteDraft && (
+        <button
+          type='button'
+          aria-label={t('reader.close')}
+          tabIndex={-1}
+          className='ob-chrome-catcher absolute inset-0 z-[15] cursor-default bg-transparent'
+          onClick={() => setChrome(false)}
+        />
+      )}
+
       {chrome && showReader && (
         <>
           <div

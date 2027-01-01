@@ -47,6 +47,10 @@ type GridEntry =
 type GridRow =
   { type: 'header'; key: string; title: string; count: number } | { type: 'items'; key: string; entries: GridEntry[] };
 
+function itemMeta(item: ItemRow): string {
+  return [item.authors[0], item.year ? String(item.year) : ''].filter(Boolean).join(' · ');
+}
+
 function DownloadsPage() {
   const { t } = useI18n();
   const { session, online, syncing, refreshLibrary, syncError } = useAuth();
@@ -352,27 +356,33 @@ function DownloadsPage() {
                   className='grid items-start gap-x-3 pb-5'
                   style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
                 >
-                  {row.entries.map((entry) =>
-                    entry.kind === 'download' ? (
-                      <DownloadGridCard
-                        key={entry.row.itemId}
-                        entry={entry}
-                        online={online}
-                        onUpdate={() => void startUpdate(entry.row)}
-                        onRemove={() => confirmRemove(entry.row)}
-                        t={t}
-                      />
-                    ) : (
-                      <IssueGridCard
-                        key={entry.row.itemId}
-                        entry={entry}
-                        online={online}
-                        onRetry={() => void startUpdate(entry.row)}
-                        onRemove={() => removeOne(entry.row)}
-                        t={t}
-                      />
-                    ),
-                  )}
+                  {(() => {
+                    const reserveMeta = row.entries.some(
+                      (entry) => entry.kind === 'download' && itemMeta(entry.item).length > 0,
+                    );
+                    return row.entries.map((entry) =>
+                      entry.kind === 'download' ? (
+                        <DownloadGridCard
+                          key={entry.row.itemId}
+                          entry={entry}
+                          reserveMeta={reserveMeta}
+                          online={online}
+                          onUpdate={() => void startUpdate(entry.row)}
+                          onRemove={() => confirmRemove(entry.row)}
+                          t={t}
+                        />
+                      ) : (
+                        <IssueGridCard
+                          key={entry.row.itemId}
+                          entry={entry}
+                          online={online}
+                          onRetry={() => void startUpdate(entry.row)}
+                          onRemove={() => removeOne(entry.row)}
+                          t={t}
+                        />
+                      ),
+                    );
+                  })()}
                 </div>
               ),
             )}
@@ -414,19 +424,21 @@ function DownloadsPage() {
 
 function DownloadGridCard({
   entry,
+  reserveMeta,
   online,
   onUpdate,
   onRemove,
   t,
 }: {
   entry: { row: DownloadRow; item: ItemRow; outdated: boolean };
+  reserveMeta: boolean;
   online: boolean;
   onUpdate: () => void;
   onRemove: () => void;
   t: ReturnType<typeof useI18n>['t'];
 }) {
   const { row, item, outdated } = entry;
-  const meta = [item.authors[0], item.year ? String(item.year) : ''].filter(Boolean).join(' · ');
+  const meta = itemMeta(item);
   return (
     <div className='group flex min-w-0 flex-col gap-1.5'>
       <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
@@ -440,7 +452,11 @@ function DownloadGridCard({
         >
           {item.name}
         </Link>
-        {meta && <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{meta}</div>}
+        {meta ? (
+          <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{meta}</div>
+        ) : reserveMeta ? (
+          <div className='mt-0.5 min-h-4' aria-hidden='true' />
+        ) : null}
       </div>
       <div className='flex items-center justify-between gap-1 px-0.5'>
         <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(row.bytes)}</span>

@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
+﻿import { createFileRoute, Navigate, useNavigate, useRouter } from '@tanstack/react-router';
 import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Loader } from '../components/ui/core';
 import { AlertTriangle, ArrowLeft } from '../components/ui/icon/index';
@@ -43,6 +43,7 @@ function ReadPage() {
   const search = Route.useSearch();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const router = useRouter();
   const { session, online } = useAuth();
   const items = useItems();
   const downloadsMap = useDownloadsMap();
@@ -212,8 +213,12 @@ function ReadPage() {
 
   const closeReader = useCallback(() => {
     flushSave();
-    void navigate({ to: '/book/$bookId', params: { bookId } });
-  }, [bookId, flushSave, navigate]);
+    if (router.history.canGoBack()) {
+      router.history.back();
+    } else {
+      void navigate({ to: '/book/$bookId', params: { bookId }, replace: true });
+    }
+  }, [bookId, flushSave, navigate, router]);
 
   // Keyboard shortcuts.
   useEffect(() => {

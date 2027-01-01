@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { AnnotationItem } from '../components/annotation-item';
 import { BookCover } from '../components/book-cover';
@@ -58,6 +58,7 @@ function BookPage() {
   const { bookId } = Route.useParams();
   const { t, locale } = useI18n();
   const navigate = useNavigate();
+  const router = useRouter();
   const { session, online, initialized, syncing, refreshLibrary } = useAuth();
   const items = useItems();
   const progressMap = useProgressMap();
@@ -70,6 +71,14 @@ function BookPage() {
     size: null,
     path: null,
   });
+
+  const goBack = () => {
+    if (router.history.canGoBack()) {
+      router.history.back();
+    } else {
+      void navigate({ to: '/library', replace: true });
+    }
+  };
 
   const item = items.find((row) => row.id === bookId);
   const cacheState = useBookCacheState(item);
@@ -114,9 +123,9 @@ function BookPage() {
     }
     return (
       <div className='flex flex-col gap-4'>
-        <Button variant='light' onClick={() => void navigate({ to: '/library' })}>
+        <Button variant='light' onClick={goBack}>
           <ArrowLeft size={16} />
-          {t('library.title')}
+          {t('common.back')}
         </Button>
         <StateView
           icon={<BookOpen size={26} />}
@@ -245,9 +254,9 @@ function BookPage() {
   return (
     <div className='-mx-4 flex flex-col gap-5 sm:mx-0'>
       <div className='px-4 sm:px-0'>
-        <Button variant='light' onClick={() => void navigate({ to: '/library' })}>
+        <Button variant='light' onClick={goBack}>
           <ArrowLeft size={16} />
-          {t('library.title')}
+          {t('common.back')}
         </Button>
       </div>
 

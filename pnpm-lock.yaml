@@ -14,6 +14,9 @@ importers:
       '@heroui/styles':
         specifier: ^3.2.9
         version: 3.2.9(tailwindcss@4.3.5)
+      '@onlymoein/liquidglass':
+        specifier: 0.18.2
+        version: 0.18.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))
@@ -508,6 +511,12 @@ packages:
   '@napi-rs/canvas@1.2.1':
     resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
     engines: {node: '>= 10'}
+
+  '@onlymoein/liquidglass@0.18.2':
+    resolution: {integrity: sha512-b20AKLpWDUyPHjcJAAVKBHep+//IwrJUHOTOVdc0VWt1vdJxFpkgTNPKkNZkl7JttTlr790BKWYrHp1HOaWNsA==}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -2005,6 +2014,11 @@ snapshots:
       '@napi-rs/canvas-win32-arm64-msvc': 1.2.1
       '@napi-rs/canvas-win32-x64-msvc': 1.2.1
     optional: true
+
+  '@onlymoein/liquidglass@0.18.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@oxc-project/types@0.163.0': {}
 

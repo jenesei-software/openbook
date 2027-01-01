@@ -1,7 +1,8 @@
+import { TabBar } from '@onlymoein/liquidglass';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { ActionIcon, cn, Divider, Modal, Stack } from '@ui/core';
 import { modals } from '@ui/modals';
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/messages';
@@ -38,6 +39,17 @@ const PRIMARY_NAV: NavItem[] = [
 const SIDEBAR_NAV: NavItem[] = [...PRIMARY_NAV, { to: '/settings', label: 'nav.settings', icon: Settings }];
 
 type MobileSection = 'home' | 'library' | 'downloads' | 'more';
+
+const LinkComponent = Link as any;
+
+const MOBILE_TAB_BAR_STYLE = {
+  '--lg-tab-width': 'min(72px, calc((100vw - 56px) / 4))',
+  '--lg-tab-accent': 'var(--accent)',
+} as CSSProperties;
+
+function MobileTabLink({ href, ...props }: { href: string } & Record<string, unknown>) {
+  return <LinkComponent to={href} preload='render' {...props} />;
+}
 
 function isActivePath(pathname: string, to: string): boolean {
   if (to === '/') return pathname === '/';
@@ -119,7 +131,32 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   };
 
-  const LinkComponent = Link as any;
+  const mobileTabs = [
+    {
+      value: 'home',
+      label: <span className='sr-only'>{t('nav.home')}</span>,
+      icon: <Home strokeWidth={2.2} />,
+      href: '/',
+    },
+    {
+      value: 'library',
+      label: <span className='sr-only'>{t('nav.library')}</span>,
+      icon: <Library strokeWidth={2.2} />,
+      href: '/library',
+    },
+    {
+      value: 'downloads',
+      label: <span className='sr-only'>{t('nav.downloads')}</span>,
+      icon: <Download strokeWidth={2.2} />,
+      href: '/downloads',
+    },
+    {
+      value: 'more',
+      label: <span className='sr-only'>{t('nav.more')}</span>,
+      icon: <Ellipsis strokeWidth={2.2} />,
+    },
+  ];
+  const mobileTabValue = moreOpen ? 'more' : section;
 
   return (
     <div className='min-h-screen bg-[var(--background)] text-[var(--foreground)]'>
@@ -184,66 +221,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className='mx-auto w-full max-w-[1400px] px-4 pb-4 pt-4 sm:pt-6'>{children}</div>
       </main>
 
-      <nav
-        aria-label='OpenBook'
-        className='fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:hidden'
-      >
-        <div
-          className='relative mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-stretch gap-1 rounded-full border border-[var(--border)] p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.14)] backdrop-blur-2xl'
-          style={{ backgroundColor: 'color-mix(in oklab, var(--surface) 78%, transparent)' }}
-        >
-          <span
-            aria-hidden='true'
-            className='pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-[color-mix(in_oklab,var(--foreground)_8%,transparent)] to-transparent'
-          />
-          {PRIMARY_NAV.map((item) => {
-            const Icon = item.icon;
-            const active = section === (item.to === '/' ? 'home' : item.to === '/library' ? 'library' : 'downloads');
-            return (
-              <LinkComponent
-                key={item.to}
-                to={item.to}
-                preload='render'
-                aria-current={active ? 'page' : undefined}
-                aria-label={t(item.label)}
-                className={cn(
-                  'relative flex min-w-[62px] items-center justify-center rounded-full px-2.5 py-3 transition-colors',
-                  active ? 'text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]',
-                )}
-              >
-                {active && (
-                  <span
-                    aria-hidden='true'
-                    className='absolute inset-0 rounded-full bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15'
-                  />
-                )}
-                <Icon className='relative' size={26} strokeWidth={active ? 2.4 : 2} />
-              </LinkComponent>
-            );
-          })}
-          <button
-            type='button'
-            aria-haspopup='dialog'
-            aria-expanded={moreOpen}
-            aria-label={t('nav.more')}
-            onClick={() => setMoreOpen(true)}
-            className={cn(
-              'relative flex min-w-[62px] cursor-pointer items-center justify-center rounded-full px-2.5 py-3 transition-colors',
-              section === 'more' || moreOpen
-                ? 'text-[var(--accent)]'
-                : 'text-[var(--muted)] hover:text-[var(--foreground)]',
-            )}
-          >
-            {(section === 'more' || moreOpen) && (
-              <span
-                aria-hidden='true'
-                className='absolute inset-0 rounded-full bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15'
-              />
-            )}
-            <Ellipsis className='relative' size={26} strokeWidth={section === 'more' || moreOpen ? 2.4 : 2} />
-          </button>
-        </div>
-      </nav>
+      <div className='pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:hidden'>
+        <TabBar
+          aria-label='OpenBook'
+          className='ob-mobile-tabbar pointer-events-auto'
+          items={mobileTabs}
+          link={MobileTabLink}
+          value={mobileTabValue}
+          style={MOBILE_TAB_BAR_STYLE}
+          onValueChange={(value) => {
+            if (value === 'more') setMoreOpen(true);
+          }}
+        />
+      </div>
 
       <Modal opened={moreOpen} onClose={() => setMoreOpen(false)} title={t('nav.more')} size='sm'>
         <Stack gap='xs'>

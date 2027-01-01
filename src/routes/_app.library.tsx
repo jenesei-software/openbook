@@ -172,7 +172,10 @@ function LibraryPage() {
     return { byFolder: memo, uncategorized: uncategorized.count };
   }, [items, folders, childFoldersMap]);
 
-  const singleLibrary = rootFolders.length === 1 ? rootFolders[0] : null;
+  const soleRoot = rootFolders.length === 1 ? rootFolders[0] : null;
+  const hasRootItems = items.some((item) => !item.parentId);
+  const singleLibrary =
+    soleRoot && (soleRoot.isLibrary || (soleRoot.source !== 'local' && !hasRootItems)) ? soleRoot : null;
   const currentId = folderParam && folderById.has(folderParam) ? folderParam : (singleLibrary?.id ?? '__root__');
   const isRootView = currentId === '__root__';
   const currentFolder = folderById.get(currentId) ?? null;

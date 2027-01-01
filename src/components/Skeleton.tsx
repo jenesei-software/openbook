@@ -62,7 +62,7 @@ export function LibrarySkeleton() {
         <Skeleton className='hidden h-10 w-full rounded-xl lg:block' />
       </div>
       <div className='flex gap-1.5 overflow-hidden'>
-        {['w-14', 'w-20', 'w-24', 'w-16', 'w-12', 'w-20'].map((width) => (
+        {['w-14', 'w-20', 'w-24', 'w-16', 'w-12', 'w-28'].map((width) => (
           <Skeleton key={width} className={cn('h-7 shrink-0 rounded-full', width)} />
         ))}
       </div>

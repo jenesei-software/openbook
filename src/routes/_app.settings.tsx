@@ -184,7 +184,7 @@ function SettingsPage() {
   );
 
   return (
-    <div className='page-transition page-transition--up mx-auto flex w-full max-w-[860px] flex-col gap-5'>
+    <div className='mx-auto flex w-full max-w-[860px] flex-col gap-5'>
       <PageHeader title={t('settings.title')} />
 
       <SectionCard title={t('settings.appearance')}>

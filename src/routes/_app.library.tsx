@@ -347,7 +347,7 @@ function LibraryPage() {
     flatMode || searching || filterActive || breadcrumbs.length > 0 ? t('library.empty') : t('library.emptyServer');
 
   return (
-    <div className='page-transition page-transition--up flex flex-col gap-4'>
+    <div className='flex flex-col gap-4'>
       <PageHeader
         title={t('library.title')}
         description={

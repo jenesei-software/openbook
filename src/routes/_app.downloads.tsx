@@ -237,7 +237,7 @@ function DownloadsPage() {
       : t('downloads.storageUnknown');
 
   return (
-    <div className='page-transition page-transition--up flex flex-col gap-4'>
+    <div className='flex flex-col gap-4'>
       <PageHeader
         title={t('downloads.title')}
         actions={

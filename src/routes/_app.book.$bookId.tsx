@@ -76,13 +76,13 @@ function BookPage() {
   if (!item) {
     if (syncing || !initialized) {
       return (
-        <div className='page-transition page-transition--up'>
+        <div>
           <StateView loading icon={<BookOpen size={26} />} title={t('common.loading')} />
         </div>
       );
     }
     return (
-      <div className='page-transition page-transition--up flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         <Button variant='light' onClick={() => void navigate({ to: '/library' })}>
           <ArrowLeft size={16} />
           {t('library.title')}
@@ -199,7 +199,7 @@ function BookPage() {
   ];
 
   return (
-    <div className='page-transition page-transition--up flex flex-col gap-5'>
+    <div className='flex flex-col gap-5'>
       <div>
         <Button variant='light' onClick={() => void navigate({ to: '/library' })}>
           <ArrowLeft size={16} />

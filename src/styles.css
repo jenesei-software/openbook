@@ -222,16 +222,74 @@ html[data-preset="tinted"][data-theme="dark"] {
   }
 }
 
+@keyframes ob-page-forward {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ob-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .page-transition {
   min-width: 0;
+}
+
+.page-transition--pending {
+  opacity: 0;
+}
+
+.page-transition--pending,
+.page-transition--up,
+.page-transition--forward,
+.page-transition--back {
+  will-change: transform, opacity;
 }
 
 .page-transition--up {
   animation: ob-page-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@media (prefers-reduced-motion: reduce) {
+.page-transition--forward {
+  animation: ob-page-forward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-transition--back {
+  animation: ob-page-back 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 639px) {
   .page-transition--up {
+    animation-duration: 220ms;
+  }
+
+  .page-transition--forward,
+  .page-transition--back {
+    animation-duration: 260ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition--pending {
+    opacity: 1;
+  }
+
+  .page-transition--up,
+  .page-transition--forward,
+  .page-transition--back {
     animation: none;
   }
 }

@@ -81,7 +81,7 @@ function HomePage() {
 
   if (!items.length) {
     return (
-      <div className='page-transition page-transition--up flex flex-col gap-5'>
+      <div className='flex flex-col gap-5'>
         <PageHeader
           title={t('home.greeting')}
           actions={
@@ -113,7 +113,7 @@ function HomePage() {
   }
 
   return (
-    <div className='page-transition page-transition--up flex flex-col gap-7'>
+    <div className='flex flex-col gap-7'>
       <PageHeader
         title={t('home.greeting')}
         actions={<RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />}

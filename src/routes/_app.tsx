@@ -1,5 +1,6 @@
 import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router';
 import { AppShell } from '../components/AppShell';
+import { PageTransition } from '../components/PageTransition';
 import { useAuth } from '../lib/auth';
 
 export const Route = createFileRoute('/_app')({
@@ -11,7 +12,9 @@ function AppLayout() {
   if (!session) return <Navigate to='/sign-in' replace />;
   return (
     <AppShell>
-      <Outlet />
+      <PageTransition>
+        <Outlet />
+      </PageTransition>
     </AppShell>
   );
 }

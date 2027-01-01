@@ -218,7 +218,7 @@ function DownloadsPage() {
         }
       />
 
-      <div className='rounded-2xl border border-[var(--separator)] bg-[var(--surface)] p-4'>
+      <Card withBorder p='md' radius='md'>
         <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
           <div className='flex min-w-0 flex-1 items-center gap-3'>
             <span
@@ -241,7 +241,7 @@ function DownloadsPage() {
         {syncError && (
           <div className='mt-3 text-xs text-[var(--danger)]'>{t('downloads.syncError', { message: syncError })}</div>
         )}
-      </div>
+      </Card>
 
       {!hasAny ? (
         <StateView

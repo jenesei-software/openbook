@@ -4,6 +4,7 @@ import { modals } from '@ui/modals';
 import { notifications } from '@ui/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
+import { StorageBattery } from '../components/StorageBattery';
 import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import { getDb, wipeLocalData } from '../lib/db';
@@ -364,10 +365,15 @@ function SettingsPage() {
       <SectionCard title={t('settings.storage')} description={t('settings.storageHint')}>
         <div className='flex flex-col gap-3'>
           <div className='flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]'>
-            <HardDrive size={16} />
-            {usage && usage.quota > 0
-              ? t('downloads.storageUsed', { used: formatBytes(usage.usage), quota: formatBytes(usage.quota) })
-              : t('downloads.storageUnknown')}
+            {usage && usage.quota > 0 ? (
+              <StorageBattery
+                used={usage.usage}
+                quota={usage.quota}
+                label={t('downloads.storageUsed', { used: formatBytes(usage.usage), quota: formatBytes(usage.quota) })}
+              />
+            ) : (
+              t('downloads.storageUnknown')
+            )}
           </div>
           <div className='flex flex-wrap gap-2'>
             <Button variant='default' loading={checking || syncing} onClick={() => void checkUpdates()}>

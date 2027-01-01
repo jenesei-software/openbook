@@ -8,12 +8,12 @@ import { BookCover } from '../components/BookCover';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
 import { StateView } from '../components/StateView';
+import { StorageBattery } from '../components/StorageBattery';
 import {
   AlertTriangle,
   CircleCheck,
   CloudUpload,
   Download,
-  HardDrive,
   LoaderCircle,
   RefreshCw,
   Trash2,
@@ -166,7 +166,13 @@ function DownloadsPage() {
   const rowHeight = Math.round(columnWidth * 1.5 + 104);
 
   const rows = useMemo<GridRow[]>(() => {
-    const sections: Array<{ title: string; entries: GridEntry[] }> = [];
+    const sections: Array<{ title?: string; entries: GridEntry[] }> = [];
+    if (onDevice.length > 0) {
+      // The page itself is called "On device", so this main section needs no duplicate heading.
+      sections.push({
+        entries: onDevice.map(({ row, item }) => ({ kind: 'download', row, item, outdated: false })),
+      });
+    }
     if (outdated.length > 0) {
       sections.push({
         title: t('downloads.outdated'),
@@ -179,25 +185,26 @@ function DownloadsPage() {
         entries: issues.map((row) => ({ kind: 'issue', row, item: itemsById.get(row.itemId) })),
       });
     }
-    if (onDevice.length > 0) {
-      sections.push({
-        title: t('downloads.onDevice'),
-        entries: onDevice.map(({ row, item }) => ({ kind: 'download', row, item, outdated: false })),
-      });
-    }
     const out: GridRow[] = [];
     for (const section of sections) {
-      out.push({ type: 'header', key: `header-${section.title}`, title: section.title, count: section.entries.length });
+      if (section.title) {
+        out.push({
+          type: 'header',
+          key: `header-${section.title}`,
+          title: section.title,
+          count: section.entries.length,
+        });
+      }
       for (let index = 0; index < section.entries.length; index += columns) {
         out.push({
           type: 'items',
-          key: `row-${section.title}-${index}`,
+          key: `row-${section.title ?? 'on-device'}-${index}`,
           entries: section.entries.slice(index, index + columns),
         });
       }
     }
     return out;
-  }, [outdated, issues, onDevice, itemsById, columns, t]);
+  }, [onDevice, outdated, issues, itemsById, columns, t]);
 
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -272,10 +279,11 @@ function DownloadsPage() {
           </div>
         </div>
         <div className='ml-auto flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]'>
-          <span className='inline-flex items-center gap-1.5 whitespace-nowrap'>
-            <HardDrive size={14} />
-            {storageLabel}
-          </span>
+          {usage && usage.quota > 0 ? (
+            <StorageBattery used={usage.usage} quota={usage.quota} label={storageLabel} />
+          ) : (
+            <span className='whitespace-nowrap'>{storageLabel}</span>
+          )}
           {downloads.length > 0 && (
             <Button variant='light' color='red' onClick={removeAll} aria-label={t('downloads.deleteAll')}>
               <Trash2 size={14} />
@@ -348,7 +356,7 @@ function DownloadsPage() {
                         key={virtualRow.key}
                         data-index={virtualRow.index}
                         ref={rowVirtualizer.measureElement}
-                        className='flex items-baseline justify-between gap-2 pb-3 pt-2'
+                        className='flex items-center gap-2 pb-3 pt-2'
                         style={rowStyle}
                       >
                         <h2
@@ -360,7 +368,7 @@ function DownloadsPage() {
                         >
                           {row.title}
                         </h2>
-                        <span className='shrink-0 text-xs text-[var(--muted)]'>
+                        <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]'>
                           {t('library.count', { count: row.count })}
                         </span>
                       </div>
@@ -454,7 +462,7 @@ function DownloadGridCard({
 }) {
   const { row, item, outdated } = entry;
   return (
-    <div className='flex min-w-0 flex-col gap-2'>
+    <div className='group flex min-w-0 flex-col gap-1.5'>
       <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
         <BookCover item={item} badge={outdated ? 'outdated' : null} />
       </Link>
@@ -468,35 +476,39 @@ function DownloadGridCard({
         </Link>
         <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>
           {item.authors[0] ?? ''}
-          {item.authors[0] && item.year ? ' · ' : ''}
+          {item.authors[0] && item.year ? ' ? ' : ''}
           {item.year ?? ''}
         </div>
-        <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>
-          {formatBytes(row.bytes)}
-          {row.downloadedAt ? ` · ${timeAgo(row.downloadedAt, locale)}` : ''}
-        </div>
       </div>
-      <div className='flex items-center gap-1.5 px-0.5'>
-        {outdated && (
+      <div className='flex items-center justify-between gap-1 px-0.5'>
+        <span className='min-w-0 truncate text-xs text-[var(--muted)]'>
+          {formatBytes(row.bytes)}
+          {row.downloadedAt ? ` ? ${timeAgo(row.downloadedAt, locale)}` : ''}
+        </span>
+        <div className='flex shrink-0 items-center gap-0.5'>
+          {outdated && (
+            <button
+              type='button'
+              onClick={onUpdate}
+              disabled={!online}
+              aria-label={t('downloads.update')}
+              title={t('downloads.update')}
+              className='inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)] disabled:opacity-50'
+            >
+              <RefreshCw size={13} />
+              <span className='hidden sm:inline'>{t('downloads.update')}</span>
+            </button>
+          )}
           <button
             type='button'
-            onClick={onUpdate}
-            disabled={!online}
-            className='inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-foreground)] transition hover:opacity-90 disabled:opacity-50'
+            aria-label={t('downloads.remove')}
+            title={t('downloads.remove')}
+            onClick={onRemove}
+            className='inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--default)] hover:text-[var(--danger)]'
           >
-            <RefreshCw size={13} />
-            {t('downloads.update')}
+            <Trash2 size={14} />
           </button>
-        )}
-        <button
-          type='button'
-          aria-label={t('downloads.remove')}
-          title={t('downloads.remove')}
-          onClick={onRemove}
-          className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--default)] text-[var(--muted)] transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]'
-        >
-          <Trash2 size={15} />
-        </button>
+        </div>
       </div>
     </div>
   );
@@ -517,7 +529,7 @@ function IssueGridCard({
 }) {
   const { row, item } = entry;
   return (
-    <div className='flex min-w-0 flex-col gap-2'>
+    <div className='group flex min-w-0 flex-col gap-1.5'>
       {item ? (
         <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
           <BookCover item={item} />
@@ -532,28 +544,33 @@ function IssueGridCard({
       )}
       <div className='min-w-0 px-0.5'>
         <div className='ob-clamp-2 text-sm font-semibold leading-snug'>{item?.name ?? row.fileName}</div>
-        <div className='mt-0.5 text-xs text-[var(--danger)]'>
-          {row.status === 'missing' ? t('status.missing') : (row.error ?? t('status.error'))}
-        </div>
       </div>
-      <div className='flex items-center gap-1.5 px-0.5'>
-        <button
-          type='button'
-          onClick={onRetry}
-          disabled={!online || !item}
-          className='inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--default)] px-3 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--default-hover)] disabled:opacity-50'
-        >
-          {t('common.retry')}
-        </button>
-        <button
-          type='button'
-          aria-label={t('downloads.remove')}
-          title={t('downloads.remove')}
-          onClick={onRemove}
-          className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--default)] text-[var(--muted)] transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]'
-        >
-          <Trash2 size={15} />
-        </button>
+      <div className='flex items-center justify-between gap-1 px-0.5'>
+        <span className='min-w-0 truncate text-xs text-[var(--danger)]'>
+          {row.status === 'missing' ? t('status.missing') : (row.error ?? t('status.error'))}
+        </span>
+        <div className='flex shrink-0 items-center gap-0.5'>
+          <button
+            type='button'
+            onClick={onRetry}
+            disabled={!online || !item}
+            aria-label={t('common.retry')}
+            title={t('common.retry')}
+            className='inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)] disabled:opacity-50'
+          >
+            <RefreshCw size={13} />
+            <span className='hidden sm:inline'>{t('common.retry')}</span>
+          </button>
+          <button
+            type='button'
+            aria-label={t('downloads.remove')}
+            title={t('downloads.remove')}
+            onClick={onRemove}
+            className='inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--default)] hover:text-[var(--danger)]'
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -301,6 +301,16 @@ function ReadPage() {
     };
   }, []);
 
+  const activeTocIndex = useMemo(() => {
+    if (!loc || toc.length === 0) return -1;
+    const exact = toc.findIndex(
+      (entry) => entry.location === (loc.tocLocation ?? '') && entry.label === (loc.chapter ?? ''),
+    );
+    if (exact >= 0) return exact;
+    if (!loc.chapter) return -1;
+    return toc.findIndex((entry) => entry.label === loc.chapter);
+  }, [toc, loc]);
+
   if (!session) return <Navigate to='/sign-in' replace />;
 
   if (!item) {
@@ -455,16 +465,6 @@ function ReadPage() {
     else if (relative > 0.75) viewRef.current?.next();
     else handleToggleChrome();
   };
-
-  const activeTocIndex = useMemo(() => {
-    if (!loc || toc.length === 0) return -1;
-    const exact = toc.findIndex(
-      (entry) => entry.location === (loc.tocLocation ?? '') && entry.label === (loc.chapter ?? ''),
-    );
-    if (exact >= 0) return exact;
-    if (!loc.chapter) return -1;
-    return toc.findIndex((entry) => entry.label === loc.chapter);
-  }, [toc, loc]);
 
   const sliderValue = Math.round((loc?.percent ?? 0) * 1000);
   const pageLabel = (() => {

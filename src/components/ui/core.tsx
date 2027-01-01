@@ -12,7 +12,6 @@
   ProgressBar as HeroProgressBar,
   Select as HeroSelect,
   Sheet as HeroSheet,
-  Spinner as HeroSpinner,
   Switch as HeroSwitch,
   Tag as HeroTag,
   TagGroup as HeroTagGroup,
@@ -38,6 +37,14 @@ import { useMediaQuery } from './hooks';
 import { Check, ChevronDown, Eye, EyeOff, X } from './icon/index';
 
 export type AnyProps = Record<string, any>;
+
+function SpinnerIcon() {
+  return (
+    <svg viewBox='0 0 50 50' className='ob-spinner' aria-hidden='true' focusable='false'>
+      <circle cx='25' cy='25' r='20' fill='none' stroke='currentColor' strokeWidth='4.2' strokeLinecap='round' />
+    </svg>
+  );
+}
 
 const SPACE: Record<string, string> = {
   xs: '8px',
@@ -528,7 +535,7 @@ export function Button(props: AnyProps) {
   const content = loading ? (
     <>
       <span className='mr-1 inline-flex'>
-        <HeroSpinner size='sm' color='current' />
+        <Loader size={16} color='current' />
       </span>
       {hasIconChild ? childArray.filter((child) => !isValidElement(child)) : children}
     </>
@@ -611,7 +618,7 @@ export function ActionIcon(props: AnyProps) {
   const heroVariant = mapHeroVariant(variant, color);
   const dim = size === 'xs' ? 'h-8 w-8' : size === 'sm' ? 'h-9 w-9' : size === 'lg' ? 'h-11 w-11' : 'h-10 w-10';
   const classes = cx(dim, 'inline-flex shrink-0 items-center justify-center rounded-full p-0', className);
-  const content = loading ? <HeroSpinner size='sm' color='current' /> : children;
+  const content = loading ? <Loader size={16} color='current' /> : children;
 
   if (component === Link) {
     const { to, params, search, preload, ...linkRest } = rest;
@@ -667,30 +674,41 @@ export function ActionIcon(props: AnyProps) {
 }
 
 export function Loader(props: AnyProps) {
-  const { size = 'md', className, style: incomingStyle, ...raw } = props;
+  const { size = 'md', color = 'accent', className, style: incomingStyle, ...raw } = props;
   const [rest, style] = splitProps(raw);
-  const numeric = typeof size === 'number';
-  const heroSize = numeric
-    ? 'sm'
-    : size === 'xs' || size === 'sm'
-      ? 'sm'
-      : size === 'lg'
-        ? 'lg'
-        : size === 'xl'
-          ? 'xl'
-          : 'md';
-  const mergedStyle: CSSProperties = numeric
-    ? { width: size, height: size, ...style, ...incomingStyle }
-    : { ...style, ...incomingStyle };
+  const dimension =
+    typeof size === 'number'
+      ? size
+      : size === 'xs' || size === 'sm'
+        ? 16
+        : size === 'lg'
+          ? 32
+          : size === 'xl'
+            ? 40
+            : 24;
+  const colorMap: Record<string, string> = {
+    current: 'currentColor',
+    accent: 'var(--accent)',
+    danger: 'var(--danger)',
+    success: 'var(--success)',
+    warning: 'var(--warning)',
+  };
   return (
-    <HeroSpinner
+    <span
       {...rest}
+      data-slot='spinner'
       role={rest.role ?? 'status'}
-      size={heroSize as any}
-      color={rest.color ?? 'accent'}
-      className={className}
-      style={mergedStyle}
-    />
+      className={cx('inline-flex shrink-0 items-center justify-center', className)}
+      style={{
+        width: dimension,
+        height: dimension,
+        color: colorMap[color] ?? color,
+        ...style,
+        ...incomingStyle,
+      }}
+    >
+      <SpinnerIcon />
+    </span>
   );
 }
 

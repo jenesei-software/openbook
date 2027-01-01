@@ -565,21 +565,19 @@ function ReadPage() {
             className='absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 px-6'
             style={{ color: theme.fg, background: theme.bg }}
           >
-            <button
-              type='button'
-              onClick={closeReader}
-              className='absolute left-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium opacity-80 transition-opacity hover:opacity-100'
+            <div
+              className='ob-reader-top'
+              data-no-tap
               style={{
-                top: 'calc(8px + env(safe-area-inset-top))',
-                borderColor: `${theme.fg}26`,
-                background: theme.bg,
                 color: theme.fg,
+                background: `linear-gradient(to bottom, ${theme.bg} 0%, ${theme.bg} 72%, transparent 100%)`,
               }}
             >
-              <ArrowLeft size={16} />
-              {t('common.back')}
-            </button>
-            <Loader size='lg' color='current' />
+              <button type='button' className='ob-reader-btn' aria-label={t('reader.close')} onClick={closeReader}>
+                <ArrowLeft size={22} />
+              </button>
+            </div>
+            <Loader size='lg' color={theme.accent} />
             <span className='text-sm opacity-80'>
               {t('reader.loading')}
               {sourceLoading && sourceProgress !== null ? ` ${Math.round(sourceProgress * 100)}%` : ''}

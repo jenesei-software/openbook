@@ -601,59 +601,6 @@ html[data-preset="tinted"][data-theme="dark"] {
   color: #fff;
 }
 
-/* Unified circular loading spinner: one crisp morphing arc, no gradients. */
-.ob-spinner {
-  display: block;
-  width: 100%;
-  height: 100%;
-  color: inherit;
-  transform-origin: 50% 50%;
-  animation: ob-spinner-rotate 1.8s linear infinite;
-}
-
-.ob-spinner circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4.2;
-  stroke-linecap: round;
-  stroke-dasharray: 1 150;
-  stroke-dashoffset: 0;
-  animation: ob-spinner-dash 1.4s ease-in-out infinite;
-}
-
-@keyframes ob-spinner-rotate {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ob-spinner-dash {
-  0% {
-    stroke-dasharray: 1 150;
-    stroke-dashoffset: 0;
-  }
-  50% {
-    stroke-dasharray: 90 150;
-    stroke-dashoffset: -35;
-  }
-  100% {
-    stroke-dasharray: 90 150;
-    stroke-dashoffset: -124;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ob-spinner,
-  .ob-spinner circle {
-    animation: none;
-  }
-
-  .ob-spinner circle {
-    stroke-dasharray: 90 150;
-    stroke-dashoffset: -35;
-  }
-}
-
 .ob-annotation-flash {
   animation: ob-flash 1.6s ease-out;
 }

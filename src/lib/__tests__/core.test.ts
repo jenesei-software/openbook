@@ -16,6 +16,7 @@ function item(overrides: Partial<ItemRow> = {}): ItemRow {
     year: null,
     genres: [],
     format: 'epub',
+    language: null,
     container: '',
     path: '',
     size: 0,

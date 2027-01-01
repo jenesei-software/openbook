@@ -119,6 +119,7 @@
   "book.year": "Год",
   "book.genres": "Жанры",
   "book.format": "Формат",
+  "book.language": "Язык",
   "book.fileSize": "Размер файла",
   "book.added": "Добавлено",
   "book.annotations": "Закладки и заметки",

@@ -24,6 +24,7 @@ import type { AnnotationRow } from '../lib/db';
 import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';
 import { extensionFor } from '../lib/jellyfin/types';
+import { detectLanguage, languageLabel } from '../lib/language';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap, useQueueList } from '../lib/queries';
 import { sanitizeOverview } from '../lib/sanitize';
 import {
@@ -180,6 +181,7 @@ function BookPage() {
   })();
 
   const overview = sanitizeOverview(item.overview);
+  const language = detectLanguage({ name: item.name, overview: item.overview, language: item.language });
 
   const detailRows: Array<{ label: string; value: string }> = [
     { label: t('book.format'), value: item.format.toUpperCase() },
@@ -232,6 +234,11 @@ function BookPage() {
             </div>
 
             <div className='flex flex-wrap gap-1.5 text-xs font-medium'>
+              {language && (
+                <span className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
+                  {t('book.language')}: {languageLabel(language, locale)}
+                </span>
+              )}
               {status === 'available' && (
                 <span className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]'>
                   <CircleCheck size={13} />

@@ -119,6 +119,7 @@
   "book.year": "Year",
   "book.genres": "Genres",
   "book.format": "Format",
+  "book.language": "Language",
   "book.fileSize": "File size",
   "book.added": "Added",
   "book.annotations": "Bookmarks & notes",

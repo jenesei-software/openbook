@@ -37,6 +37,7 @@ export function itemRowFromServer(item: BaseItem, parentIdOverride?: string | nu
     year: item.ProductionYear ?? null,
     genres: item.Genres ?? [],
     format,
+    language: item.PreferredMetadataLanguage || item.Language || null,
     container: source?.Container || item.Container || '',
     path: source?.Path || item.Path || '',
     size: source?.Size ?? 0,

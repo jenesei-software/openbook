@@ -15,6 +15,7 @@ export interface ItemRow {
   year: number | null;
   genres: string[];
   format: BookFormat;
+  language: string | null;
   container: string;
   path: string;
   size: number;

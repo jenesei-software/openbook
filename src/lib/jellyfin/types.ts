@@ -36,6 +36,8 @@ export interface BaseItem {
   UserData?: UserItemData;
   RunTimeTicks?: number;
   SeriesName?: string;
+  Language?: string;
+  PreferredMetadataLanguage?: string;
   ParentId?: string;
   IsFolder?: boolean;
   ChildCount?: number;

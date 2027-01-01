@@ -8,9 +8,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const appDirectory = path.dirname(fileURLToPath(import.meta.url));
-const appVersion = (
-  JSON.parse(readFileSync(path.resolve(appDirectory, 'package.json'), 'utf8')) as { version: string }
-).version;
+const appVersion = (JSON.parse(readFileSync(path.resolve(appDirectory, 'package.json'), 'utf8')) as { version: string })
+  .version;
 const iconsDirectory = path.resolve(appDirectory, 'public/assets/icons');
 const publicDirectory = path.resolve(appDirectory, 'public');
 const appleTouchSize = 180;

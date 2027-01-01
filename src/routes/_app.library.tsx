@@ -141,23 +141,44 @@ function LibraryPage() {
   }, [currentFolder, folderById]);
 
   const grouped = group !== 'none';
-  // Folders stay the default view. Only search/filters (or disabling the folder structure in settings)
-  // switch to a flat, whole-library scope; grouping works inside the current folder.
-  const globalMode = !preserveFolders || query.trim() !== '' || filter !== 'all';
   const needle = query.trim().toLowerCase();
+  const searching = needle !== '';
+  const flatMode = !preserveFolders;
+  const filterActive = filter !== 'all';
+  // Folders stay the base view. Filters work inside the current folder (including its
+  // subfolders) and keep the breadcrumbs; only a library-wide search hides them.
+  const showFolderView = preserveFolders && !searching && !filterActive;
 
   const visibleFolders = useMemo(() => {
-    if (globalMode) return [];
+    if (!showFolderView) return [];
     if (isRootView) return rootFolders;
     return [...(childFoldersMap.get(currentId) ?? [])].sort((a, b) => a.sortName.localeCompare(b.sortName));
-  }, [globalMode, isRootView, rootFolders, childFoldersMap, currentId]);
+  }, [showFolderView, isRootView, rootFolders, childFoldersMap, currentId]);
 
   const filteredBooks = useMemo(() => {
-    const scope = globalMode
-      ? items
-      : isRootView
-        ? items.filter((item) => !item.parentId)
-        : items.filter((item) => item.parentId === currentId);
+    let scope: ItemRow[];
+    if (flatMode || searching) {
+      scope = items;
+    } else if (filterActive) {
+      if (isRootView) {
+        scope = items;
+      } else {
+        const subtree = new Set<string>([currentId]);
+        const stack = [currentId];
+        while (stack.length > 0) {
+          const id = stack.pop()!;
+          for (const child of childFoldersMap.get(id) ?? []) {
+            if (!subtree.has(child.id)) {
+              subtree.add(child.id);
+              stack.push(child.id);
+            }
+          }
+        }
+        scope = items.filter((item) => item.parentId !== null && subtree.has(item.parentId));
+      }
+    } else {
+      scope = isRootView ? items.filter((item) => !item.parentId) : items.filter((item) => item.parentId === currentId);
+    }
     const list = scope.filter((item) => {
       const status = deviceStatusOf(downloadsMap.get(item.id), item);
       if (!matchesFilter(item, filter, progressMap.get(item.id), status)) return false;
@@ -182,7 +203,20 @@ function LibraryPage() {
       }
     });
     return list;
-  }, [items, globalMode, isRootView, currentId, query, needle, filter, sort, progressMap, downloadsMap]);
+  }, [
+    items,
+    flatMode,
+    searching,
+    filterActive,
+    isRootView,
+    currentId,
+    childFoldersMap,
+    needle,
+    filter,
+    sort,
+    progressMap,
+    downloadsMap,
+  ]);
 
   // Categories (like Jellyfin): books are grouped by genre, author, series, year or format.
   const groupSections = useMemo(() => {
@@ -281,7 +315,7 @@ function LibraryPage() {
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [rows.length, containerWidth, columns, globalMode, currentId, group, preserveFolders]);
+  }, [rows.length, containerWidth, columns, searching, filterActive, currentId, group, preserveFolders]);
 
   const rowVirtualizer = useWindowVirtualizer({
     count: rows.length,
@@ -309,7 +343,8 @@ function LibraryPage() {
   };
 
   const totalBooks = filteredBooks.length;
-  const emptyTitle = globalMode || breadcrumbs.length > 0 ? t('library.empty') : t('library.emptyServer');
+  const emptyTitle =
+    flatMode || searching || filterActive || breadcrumbs.length > 0 ? t('library.empty') : t('library.emptyServer');
 
   return (
     <div className='page-transition page-transition--up flex flex-col gap-4'>
@@ -328,7 +363,7 @@ function LibraryPage() {
         actions={<RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />}
       />
 
-      {!globalMode && breadcrumbs.length > 0 && (
+      {preserveFolders && !searching && breadcrumbs.length > 0 && (
         <nav aria-label='Breadcrumbs' className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
           {breadcrumbs.map((crumb, index) => {
             const last = index === breadcrumbs.length - 1;

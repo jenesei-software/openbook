@@ -4,7 +4,7 @@ import { modals } from '@ui/modals';
 import { notifications } from '@ui/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { StorageBattery } from '../components/StorageBattery';
+import { StorageMeter } from '../components/StorageMeter';
 import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import { getDb, wipeLocalData } from '../lib/db';
@@ -20,7 +20,7 @@ import {
   type ReaderThemeId,
   useSettingsStore,
 } from '../lib/settings';
-import { deviceStatusOf, formatBytes, formatDateTime } from '../lib/status';
+import { deviceStatusOf, formatDateTime } from '../lib/status';
 import { flushQueue } from '../lib/sync';
 import { PRIMARY_COLOR_HEX, PRIMARY_COLORS, type PrimaryColor, THEME_PRESETS, type ThemePreset } from '../lib/theme';
 
@@ -394,17 +394,7 @@ function SettingsPage() {
 
       <SectionCard title={t('settings.storage')} description={t('settings.storageHint')}>
         <div className='flex flex-col gap-3'>
-          <div className='flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]'>
-            {usage && usage.quota > 0 ? (
-              <StorageBattery
-                used={usedBytes}
-                quota={usage.quota}
-                label={t('downloads.storageUsed', { used: formatBytes(usedBytes), quota: formatBytes(usage.quota) })}
-              />
-            ) : (
-              t('downloads.storageUnknown')
-            )}
-          </div>
+          <StorageMeter used={usedBytes} quota={usage?.quota ?? 0} className='max-w-[420px]' />
           <div className='flex flex-wrap gap-2'>
             <Button variant='default' loading={checking || syncing} onClick={() => void checkUpdates()}>
               <RefreshCw size={16} />

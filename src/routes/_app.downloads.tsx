@@ -7,6 +7,7 @@ import { BookCover } from '../components/BookCover';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
 import { StateView } from '../components/StateView';
+import { StorageMeter } from '../components/StorageMeter';
 import {
   AlertTriangle,
   CircleCheck,
@@ -200,16 +201,6 @@ function DownloadsPage() {
   }, [onDevice, outdated, issues, itemsById, columns, t]);
 
   const pending = queue.length;
-  const storageRatio = usage && usage.quota > 0 ? Math.min(1, Math.max(0, usedBytes / usage.quota)) : 0;
-  const storageFill = storageRatio > 0 ? Math.max(2, storageRatio * 100) : 0;
-  const storageLow = storageRatio >= 0.9;
-  const storageMedium = storageRatio >= 0.7 && !storageLow;
-  const storagePercent =
-    usage && usage.quota > 0
-      ? storageRatio > 0 && storageRatio < 0.001
-        ? '<0.1%'
-        : `${Math.round(storageRatio * 100)}%`
-      : null;
   const statusIcon = !online ? (
     <AlertTriangle size={18} />
   ) : pending > 0 ? (
@@ -254,33 +245,7 @@ function DownloadsPage() {
               {!online && <p className='mt-1 text-xs text-[var(--muted)]'>{t('downloads.offlineHint')}</p>}
             </div>
           </div>
-          <div className='min-w-0 sm:w-[260px] sm:shrink-0'>
-            <div className='flex items-baseline justify-between gap-2 text-xs'>
-              <span className='min-w-0 truncate text-[var(--muted)]'>
-                {usage && usage.quota > 0
-                  ? t('downloads.storageUsed', { used: formatBytes(usedBytes), quota: formatBytes(usage.quota) })
-                  : t('downloads.storageUnknown')}
-              </span>
-              {storagePercent && (
-                <span className='shrink-0 font-semibold tabular-nums text-[var(--foreground)]'>{storagePercent}</span>
-              )}
-            </div>
-            {usage && usage.quota > 0 && (
-              <div className='mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--default)]' aria-hidden='true'>
-                <div
-                  className='h-full rounded-full transition-[width] duration-700 ease-out'
-                  style={{
-                    width: `${storageFill}%`,
-                    backgroundColor: storageLow
-                      ? 'var(--danger,#dc2626)'
-                      : storageMedium
-                        ? 'var(--warning,#d97706)'
-                        : 'var(--accent)',
-                  }}
-                />
-              </div>
-            )}
-          </div>
+          <StorageMeter used={usedBytes} quota={usage?.quota ?? 0} className='sm:w-[260px] sm:shrink-0' />
         </div>
         {syncError && (
           <div className='mt-3 text-xs text-[var(--danger)]'>{t('downloads.syncError', { message: syncError })}</div>

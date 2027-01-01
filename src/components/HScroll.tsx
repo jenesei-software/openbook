@@ -1,5 +1,5 @@
-﻿import { cn } from '@ui/core';
-import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef } from 'react';
+﻿import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef } from 'react';
+import { cn } from '@/ui/core';
 
 interface HScrollProps {
   children: ReactNode;

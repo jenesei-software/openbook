@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Button } from '@ui/core';
 import { useMemo } from 'react';
+import { Button } from '@/ui/core';
 import { BookCard } from '../components/BookCard';
 import { HScroll } from '../components/HScroll';
 import { PageHeader } from '../components/PageHeader';

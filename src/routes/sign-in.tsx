@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router';
-import { Alert, Button, Card, Center, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@ui/core';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Alert, Button, Card, Center, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@/ui/core';
 import { BookOpen } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';

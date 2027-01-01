@@ -1,5 +1,5 @@
-import { cn } from '@ui/core';
 import { useEffect, useState } from 'react';
+import { cn } from '@/ui/core';
 import { useCover } from '../lib/covers';
 import type { ItemRow } from '../lib/db';
 import { useI18n } from '../lib/i18n';

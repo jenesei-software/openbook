@@ -1,5 +1,5 @@
-import { Loader } from '@ui/core';
 import { createPortal } from 'react-dom';
+import { Loader } from '@/ui/core';
 
 /** Full-viewport loading state: just a centered spinner, no card or icon frame. */
 export function FullPageLoader() {

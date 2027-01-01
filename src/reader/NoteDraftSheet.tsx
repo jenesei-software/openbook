@@ -1,4 +1,4 @@
-import { Button, Textarea } from '@ui/core';
+import { Button, Textarea } from '@/ui/core';
 import { useI18n } from '../lib/i18n';
 import type { ReaderSelection } from './types';
 

@@ -16,8 +16,6 @@
     "noUnusedParameters": false,
     "types": ["vite/client", "node"],
     "paths": {
-      "@ui": ["./src/ui"],
-      "@ui/*": ["./src/ui/*"],
       "@/*": ["./src/*"]
     }
   },

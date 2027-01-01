@@ -1,4 +1,4 @@
-import { cn } from '@ui/core';
+import { cn } from '@/ui/core';
 
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden='true' className={cn('ob-skeleton rounded-lg', className)} />;

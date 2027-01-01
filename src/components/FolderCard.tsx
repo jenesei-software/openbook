@@ -1,4 +1,4 @@
-import { cn } from '@ui/core';
+import { cn } from '@/ui/core';
 import { useCover } from '../lib/covers';
 import type { FolderRow } from '../lib/db';
 import { useI18n } from '../lib/i18n';

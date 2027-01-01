@@ -1,8 +1,8 @@
 import { TabBar } from '@onlymoein/liquidglass';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { ActionIcon, cn } from '@ui/core';
-import { modals } from '@ui/modals';
 import type { CSSProperties, ReactNode } from 'react';
+import { ActionIcon, cn } from '@/ui/core';
+import { modals } from '@/ui/modals';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/messages';

@@ -1,5 +1,5 @@
-import { Card, cn, Group, Loader, Stack, Text, Title } from '@ui/core';
 import type { ReactNode } from 'react';
+import { Card, cn, Group, Loader, Stack, Text, Title } from '@/ui/core';
 
 interface StateViewProps {
   icon: ReactNode;

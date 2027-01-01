@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Button, Card, Progress } from '@ui/core';
-import { modals } from '@ui/modals';
-import { notifications } from '@ui/notifications';
 import { useEffect, useMemo, useState } from 'react';
+import { Button, Card, Progress } from '@/ui/core';
+import { modals } from '@/ui/modals';
+import { notifications } from '@/ui/notifications';
 import { AnnotationItem } from '../components/AnnotationItem';
 import { BookCover } from '../components/BookCover';
 import { BookDetailSkeleton } from '../components/Skeleton';

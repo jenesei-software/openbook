@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Button, Card, cn, Progress } from '@ui/core';
-import { modals } from '@ui/modals';
-import { notifications } from '@ui/notifications';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Card, cn, Progress } from '@/ui/core';
+import { modals } from '@/ui/modals';
+import { notifications } from '@/ui/notifications';
 import { BookCover } from '../components/BookCover';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';

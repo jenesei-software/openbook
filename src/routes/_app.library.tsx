@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { cn, Select, TextInput } from '@ui/core';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { cn, Select, TextInput } from '@/ui/core';
 import { BookCard } from '../components/BookCard';
 import { FolderCard } from '../components/FolderCard';
 import { HScroll } from '../components/HScroll';

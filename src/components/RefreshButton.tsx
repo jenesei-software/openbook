@@ -1,4 +1,4 @@
-import { Button } from '@ui/core';
+import { Button } from '@/ui/core';
 import { LoaderCircle, RefreshCw } from './ui/icon';
 
 interface RefreshButtonProps {

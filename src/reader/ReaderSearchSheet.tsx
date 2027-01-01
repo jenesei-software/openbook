@@ -1,4 +1,4 @@
-import { Button } from '@ui/core';
+import { Button } from '@/ui/core';
 import { LoaderCircle } from '../components/ui/icon';
 import { VirtualList } from '../components/VirtualList';
 import { useI18n } from '../lib/i18n';

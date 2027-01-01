@@ -1,6 +1,6 @@
 ﻿import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
-import { Button, Loader } from '@ui/core';
 import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Loader } from '@/ui/core';
 import { AlertTriangle, ArrowLeft } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import { BookSourceError, loadBookBytes } from '../lib/bookSource';

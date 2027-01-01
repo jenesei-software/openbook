@@ -131,7 +131,6 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@ui': path.resolve(appDirectory, 'src/ui'),
       '@': path.resolve(appDirectory, 'src'),
     },
   },

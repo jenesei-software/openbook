@@ -1,8 +1,8 @@
 ﻿import { createFileRoute } from '@tanstack/react-router';
-import { Button, Card, cn, SegmentedControl, Select, Switch } from '@ui/core';
-import { modals } from '@ui/modals';
-import { notifications } from '@ui/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Button, Card, cn, SegmentedControl, Select, Switch } from '@/ui/core';
+import { modals } from '@/ui/modals';
+import { notifications } from '@/ui/notifications';
 import { PageHeader } from '../components/PageHeader';
 import { StorageMeter } from '../components/StorageMeter';
 import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon';

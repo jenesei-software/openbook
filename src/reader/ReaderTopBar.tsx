@@ -1,4 +1,4 @@
-import { cn } from '@ui/core';
+import { cn } from '@/ui/core';
 import { ArrowLeft, Bookmark, BookmarkCheck, ListTree, Search, Type } from '../components/ui/icon';
 import { useI18n } from '../lib/i18n';
 import type { ReaderThemeColors } from '../lib/settings';

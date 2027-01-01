@@ -1,4 +1,4 @@
-import { cn } from '@ui/core';
+import { cn } from '@/ui/core';
 import { VirtualList } from '../components/VirtualList';
 import { useI18n } from '../lib/i18n';
 import { ReaderSheet } from './ReaderSheet';

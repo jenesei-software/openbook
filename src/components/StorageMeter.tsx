@@ -1,4 +1,4 @@
-import { cn } from '@ui/core';
+import { cn } from '@/ui/core';
 import { useI18n } from '../lib/i18n';
 import { formatBytes } from '../lib/status';
 

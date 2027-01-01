@@ -1,10 +1,10 @@
 import './styles.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
-import { ModalsProvider } from '@ui/modals';
-import { Notifications } from '@ui/notifications';
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ModalsProvider } from '@/ui/modals';
+import { Notifications } from '@/ui/notifications';
 import { AuthProvider } from './lib/auth';
 import { installStaleChunkReload } from './lib/chunkReload';
 import { initDb, setDb } from './lib/db';

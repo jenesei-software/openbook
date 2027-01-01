@@ -1,6 +1,6 @@
 import { createRouter } from '@tanstack/react-router';
-import { Button, Center, Stack, Text, Title } from '@ui/core';
 import { useEffect } from 'react';
+import { Button, Center, Stack, Text, Title } from '@/ui/core';
 import { FullPageLoader } from './components/FullPageLoader';
 import { StateView } from './components/StateView';
 import { BookOpen } from './components/ui/icon';

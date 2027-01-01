@@ -50,19 +50,33 @@ function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
               return null;
           }
         })();
+  const textAlign = settings.justify ? 'justify' : 'start';
+  const textAlignLast = settings.justify ? 'start' : 'auto';
+  const hyphens = settings.justify ? 'auto' : 'manual';
   return `
     html, body { background: ${theme.bg} !important; color: ${theme.fg} !important; }
+    html { font-size: ${settings.fontSize}% !important; }
     body {
+      font-size: 1rem !important;
       line-height: ${settings.lineHeight} !important;
-      text-align: ${settings.justify ? 'justify' : 'initial'} !important;
+      text-align: start !important;
       padding-left: ${settings.margin}px !important;
       padding-right: ${settings.margin}px !important;
       ${settings.flow === 'scrolled' ? 'max-width: 760px !important; margin-left: auto !important; margin-right: auto !important;' : ''}
       ${theme.bold ? 'font-weight: 600 !important;' : ''}
-      -webkit-hyphens: ${settings.justify ? 'auto' : 'manual'};
-      hyphens: ${settings.justify ? 'auto' : 'manual'};
       box-sizing: border-box;
-      ${settings.justify ? 'word-break: break-word;' : ''}
+    }
+    body p:not([data-ob-align-preserve]),
+    body div:not([data-ob-align-preserve]),
+    body li:not([data-ob-align-preserve]),
+    body dd:not([data-ob-align-preserve]),
+    body dt:not([data-ob-align-preserve]),
+    body blockquote:not([data-ob-align-preserve]) {
+      text-align: ${textAlign} !important;
+      text-align-last: ${textAlignLast} !important;
+      -webkit-hyphens: ${hyphens};
+      hyphens: ${hyphens};
+      word-break: ${settings.justify ? 'break-word' : 'normal'};
     }
     ${font ? `body, body *:not(code):not(pre):not(kbd):not(samp) { font-family: ${font} !important; }` : ''}
     a, a * { color: ${theme.accent} !important; }
@@ -72,10 +86,31 @@ function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
   `;
 }
 
+// Remember prose that the publisher centred/right-aligned (titles, captions, verses)
+// before our reader styles override text alignment, so justification/ragged-right
+// only affects normal paragraphs.
+function markPublisherAlignment(contents: any): void {
+  try {
+    const doc: Document = contents.document;
+    const win: Window | undefined = contents.window ?? doc?.defaultView ?? undefined;
+    if (!doc?.documentElement || !win || doc.documentElement.dataset.obAlignmentMarked) return;
+    for (const element of Array.from(doc.querySelectorAll('p, div, li, dd, dt, blockquote'))) {
+      const align = win.getComputedStyle(element).textAlign;
+      if (align === 'center' || align === 'right' || align === 'end') {
+        element.setAttribute('data-ob-align-preserve', align);
+      }
+    }
+    doc.documentElement.dataset.obAlignmentMarked = '1';
+  } catch {
+    // Best-effort; alignment overrides still work for everything else.
+  }
+}
+
 function applyContentStyles(contents: any, settings: ReaderSettings, theme: ReaderThemeColors): void {
   try {
     const doc: Document = contents.document;
     if (!doc?.head) return;
+    markPublisherAlignment(contents);
     let style = doc.getElementById('openbook-reader-style') as HTMLStyleElement | null;
     if (!style) {
       style = doc.createElement('style');
@@ -486,6 +521,17 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
       rendition.getContents().forEach((contents: any) => {
         applyContentStyles(contents, settings, theme);
       });
+      const manager = (rendition as any).manager;
+      const views = manager?.views?._views ?? manager?.views;
+      if (Array.isArray(views)) {
+        for (const view of views) {
+          try {
+            view?.expand?.();
+          } catch {
+            // Ignore a view that is mid-teardown.
+          }
+        }
+      }
     } catch {
       // No sections mounted yet.
     }

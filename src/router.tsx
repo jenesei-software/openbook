@@ -47,8 +47,8 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadDelay: 0,
   defaultPendingComponent: RoutePending,
-  defaultPendingMs: 0,
-  defaultPendingMinMs: 0,
+  defaultPendingMs: 120,
+  defaultPendingMinMs: 200,
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: NotFound,
 });

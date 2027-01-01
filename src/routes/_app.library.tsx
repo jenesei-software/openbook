@@ -7,7 +7,7 @@ import { FolderCard } from '../components/FolderCard';
 import { HScroll } from '../components/HScroll';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
-import { BookGridSkeleton } from '../components/Skeleton';
+import { BookGridSkeleton, LibrarySkeleton } from '../components/Skeleton';
 import { StateView } from '../components/StateView';
 import { ChevronRight, Folder, Search, X } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
@@ -23,12 +23,10 @@ export const Route = createFileRoute('/_app/library')({
   }),
   component: LibraryPage,
   pendingComponent: LibraryPagePending,
-  pendingMs: 0,
-  pendingMinMs: 0,
 });
 
 function LibraryPagePending() {
-  return <BookGridSkeleton columns={4} rows={3} />;
+  return <LibrarySkeleton />;
 }
 
 type FilterId = 'all' | 'reading' | 'unread' | 'favorites' | 'finished' | 'onDevice' | 'outdated';

@@ -14,17 +14,68 @@ export function BookCardSkeleton({ className }: { className?: string }) {
   );
 }
 
-export function BookGridSkeleton({ columns, rows = 2 }: { columns: number; rows?: number }) {
+export function BookGridSkeleton({ columns, rows = 2 }: { columns?: number; rows?: number }) {
+  const count = columns ? columns * rows : 12;
   return (
     <div
-      className='grid gap-x-3 gap-y-5'
-      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      className={cn(
+        'grid gap-x-3 gap-y-5',
+        !columns &&
+          'grid-cols-[repeat(auto-fill,minmax(100px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(126px,1fr))]',
+      )}
+      style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
       role='status'
       aria-label='Loading'
     >
-      {Array.from({ length: columns * rows }).map((_, index) => (
+      {Array.from({ length: count }).map((_, index) => (
         <BookCardSkeleton key={index} />
       ))}
+    </div>
+  );
+}
+
+export function PageHeaderSkeleton({ withDescription = false }: { withDescription?: boolean }) {
+  return (
+    <div className='flex items-start justify-between gap-3'>
+      <div className='min-w-0 flex-1'>
+        <Skeleton className='h-8 w-36 sm:h-9 sm:w-44' />
+        {withDescription && (
+          <div className='mt-1.5 flex gap-1.5'>
+            <Skeleton className='h-5 w-20 rounded-full' />
+            <Skeleton className='h-5 w-24 rounded-full' />
+          </div>
+        )}
+      </div>
+      <Skeleton className='h-9 w-9 shrink-0 rounded-full' />
+    </div>
+  );
+}
+
+/** Same library page shell as LibraryPage, used while the route chunk itself is loading. */
+export function LibrarySkeleton() {
+  return (
+    <div className='flex flex-col gap-4' role='status' aria-label='Loading'>
+      <PageHeaderSkeleton withDescription />
+      <div className='grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_210px_200px]'>
+        <Skeleton className='h-10 w-full rounded-xl md:col-span-2 lg:col-span-1' />
+        <Skeleton className='hidden h-10 w-full rounded-xl md:block' />
+        <Skeleton className='hidden h-10 w-full rounded-xl lg:block' />
+      </div>
+      <div className='flex gap-1.5 overflow-hidden'>
+        {['w-14', 'w-20', 'w-24', 'w-16', 'w-12', 'w-20'].map((width) => (
+          <Skeleton key={width} className={cn('h-7 shrink-0 rounded-full', width)} />
+        ))}
+      </div>
+      <BookGridSkeleton rows={3} />
+    </div>
+  );
+}
+
+export function HomePageSkeleton() {
+  return (
+    <div className='flex flex-col gap-5' role='status' aria-label='Loading'>
+      <PageHeaderSkeleton />
+      <HomeSkeleton />
     </div>
   );
 }

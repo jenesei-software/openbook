@@ -5,7 +5,7 @@ import { BookCard } from '../components/BookCard';
 import { HScroll } from '../components/HScroll';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
-import { HomeSkeleton } from '../components/Skeleton';
+import { HomePageSkeleton, HomeSkeleton } from '../components/Skeleton';
 import { StateView } from '../components/StateView';
 import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
@@ -17,12 +17,10 @@ import { isFinished, isReading, readPercent } from '../lib/status';
 export const Route = createFileRoute('/_app/')({
   component: HomePage,
   pendingComponent: HomePagePending,
-  pendingMs: 0,
-  pendingMinMs: 0,
 });
 
 function HomePagePending() {
-  return <HomeSkeleton />;
+  return <HomePageSkeleton />;
 }
 
 function ShelfSection({

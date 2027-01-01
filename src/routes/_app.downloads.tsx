@@ -325,7 +325,7 @@ function DownloadsPage() {
                     <div key={row.itemId} className='flex items-center gap-3 py-2.5 first:pt-0 last:pb-0'>
                       {item ? (
                         <Link to='/book/$bookId' params={{ bookId: item.id }} className='w-9 shrink-0'>
-                          <BookCover item={item} width={90} />
+                          <BookCover item={item} width={90} className='ob-cover-thumb' />
                         </Link>
                       ) : null}
                       <div className='min-w-0 flex-1'>

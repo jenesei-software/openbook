@@ -311,6 +311,10 @@ html[data-preset="tinted"][data-theme="dark"] {
     0 8px 20px -10px rgb(0 0 0 / 0.28);
 }
 
+.ob-cover-thumb {
+  border-radius: 6px;
+}
+
 .ob-cover img {
   width: 100%;
   height: 100%;

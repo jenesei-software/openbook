@@ -288,7 +288,7 @@ function DownloadsPage() {
               title={t('downloads.deleteAll')}
               className='shrink-0 px-2 sm:px-3'
             >
-              <Trash2 size={14} />
+              <Trash2 size={15} className='shrink-0' />
               <span className='hidden sm:inline'>{t('downloads.deleteAll')}</span>
             </Button>
           )}
@@ -514,9 +514,9 @@ function DownloadGridCard({
             aria-label={t('downloads.remove')}
             title={t('downloads.remove')}
             onClick={onRemove}
-            className='inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--default)] hover:text-[var(--danger)]'
+            className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-sm transition hover:border-[var(--danger)] hover:text-[var(--danger)]'
           >
-            <Trash2 size={14} />
+            <Trash2 size={15} className='shrink-0' />
           </button>
         </div>
       </div>
@@ -576,9 +576,9 @@ function IssueGridCard({
             aria-label={t('downloads.remove')}
             title={t('downloads.remove')}
             onClick={onRemove}
-            className='inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--default)] hover:text-[var(--danger)]'
+            className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-sm transition hover:border-[var(--danger)] hover:text-[var(--danger)]'
           >
-            <Trash2 size={14} />
+            <Trash2 size={15} className='shrink-0' />
           </button>
         </div>
       </div>

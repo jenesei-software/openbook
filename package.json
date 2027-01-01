@@ -15,7 +15,7 @@
     "test": "vitest run",
     "lint": "biome check --write .",
     "lint:check": "biome check .",
-    "icons:check": "node scripts/check-icon-imports.mjs",
+    "icons:check": "node scripts/check-icon-imports.mjs && node scripts/check-app-icons.mjs",
     "locales:check": "node scripts/check-locales.mjs",
     "cards:check": "node scripts/check-card-nesting.mjs",
     "check": "pnpm lint:check && pnpm icons:check && pnpm locales:check && pnpm cards:check && pnpm typecheck && pnpm test"
@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@jenesei-software/jenesei-plugin-vite": "3.1.0",
     "@tanstack/router-plugin": "1.170.1",
     "@types/node": "^24.10.0",
     "@types/react": "^19.3.0",

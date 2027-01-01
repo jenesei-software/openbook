@@ -103,11 +103,15 @@ function SettingsPage() {
     };
   }, [downloads.length]);
 
-  const usedBytes = useMemo(
-    () => downloads.reduce((total, row) => (row.status === 'done' ? total + row.bytes : total), 0),
-    [downloads],
-  );
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const usedBytes = useMemo(
+    () =>
+      downloads.reduce(
+        (total, row) => (row.status === 'done' && itemsById.has(row.itemId) ? total + row.bytes : total),
+        0,
+      ),
+    [downloads, itemsById],
+  );
   const outdatedCount = useMemo(
     () => downloads.filter((row) => deviceStatusOf(row, itemsById.get(row.itemId)) === 'outdated').length,
     [downloads, itemsById],

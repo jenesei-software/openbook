@@ -147,8 +147,8 @@ function DownloadsPage() {
   // Only our downloaded books count here; navigator.storage.estimate() reports the whole origin
   // (dev cache, other local apps, cover cache) and fluctuates wildly on mobile.
   const usedBytes = useMemo(
-    () => downloads.reduce((total, row) => (row.status === 'done' ? total + row.bytes : total), 0),
-    [downloads],
+    () => [...onDevice, ...outdated].reduce((total, entry) => total + entry.row.bytes, 0),
+    [onDevice, outdated],
   );
   useEffect(() => {
     const element = wrapperRef.current;

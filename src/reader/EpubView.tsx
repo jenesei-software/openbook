@@ -88,6 +88,45 @@ function applyContentStyles(contents: any, settings: ReaderSettings, theme: Read
   }
 }
 
+const EPUB_CSP =
+  "default-src 'none'; script-src 'none'; worker-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; style-src 'unsafe-inline' file: data: blob: https: http:; img-src file: data: blob: https: http:; font-src file: data: blob: https: http:; media-src file: data: blob: https: http:;";
+
+// We enable the sandbox's allow-scripts flag solely so WebKit/iOS delivers events to
+// listeners attached to the iframe window (without it, sandboxed content is isolated from
+// parent-attached listeners and taps stop working after the first one). To keep EPUB content
+// unable to run code, strip anything executable and inject a restrictive CSP.
+function sanitizeEpubDocument(doc: Document): void {
+  try {
+    if (!doc?.documentElement) return;
+    for (const element of Array.from(doc.querySelectorAll('script, iframe, frame, object, embed, applet'))) {
+      element.remove();
+    }
+    for (const meta of Array.from(doc.querySelectorAll('meta[http-equiv]'))) {
+      if (/refresh/i.test(meta.getAttribute('http-equiv') ?? '')) meta.remove();
+    }
+    for (const element of Array.from(doc.querySelectorAll('*'))) {
+      for (const attr of Array.from(element.attributes)) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith('on')) {
+          element.removeAttributeNode(attr);
+        } else if (
+          /^(?:href|src|xlink:href|poster|action|formaction|data|codebase)$/.test(name) &&
+          /^\s*(?:javascript|vbscript|data:text\/html)/i.test(attr.value)
+        ) {
+          element.removeAttributeNode(attr);
+        }
+      }
+    }
+    const head = doc.head ?? doc.getElementsByTagName('head')[0] ?? doc.documentElement;
+    const csp = doc.createElement('meta');
+    csp.setAttribute('http-equiv', 'Content-Security-Policy');
+    csp.setAttribute('content', EPUB_CSP);
+    head.insertBefore(csp, head.firstChild);
+  } catch {
+    // Sanitising is best-effort; the CSP still blocks scripts in the rendered document.
+  }
+}
+
 interface EpubViewProps extends ReaderViewProps {
   annotations?: AnnotationRow[];
 }
@@ -214,6 +253,12 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         await book.ready;
         if (disposed) return;
 
+        try {
+          book.spine?.hooks?.content?.register(sanitizeEpubDocument);
+        } catch {
+          // Older epub.js builds may expose hooks differently.
+        }
+
         const nav = await book.loaded.navigation;
         tocRef.current = flattenToc(nav?.toc ?? []);
         callbacksRef.current.onToc(tocRef.current);
@@ -225,7 +270,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
           manager: settingsRef.current.flow === 'scrolled' ? 'continuous' : 'default',
           spread: 'none',
           minSpreadWidth: 100000,
-          allowScriptedContent: false,
+          allowScriptedContent: true,
         });
         renditionRef.current = rendition;
 
@@ -240,28 +285,24 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
           try {
             const doc = contents.document as Document;
             // Window-level capture listeners are more reliable in sandboxed iframes on iOS Safari.
-            const sink = (contents.window ?? doc) as unknown as Document;
-            let lastHandled = 0;
-            const handleTap = (clientX: number, target: EventTarget | null) => {
-              const nowTs = Date.now();
-              if (nowTs - lastHandled < 80) return;
-              lastHandled = nowTs;
+            const sink = contents.window ?? doc;
+            const handleTap = (clientX: number, target: EventTarget | null): boolean => {
               const element = target as HTMLElement | null;
-              if (element?.closest?.('a')) return;
+              if (element?.closest?.('a')) return false;
               try {
                 const selected = String(contents.window.getSelection()?.toString() ?? '').trim();
-                if (selected) return;
+                if (selected) return false;
               } catch {
                 // Selection not readable; continue with the tap.
               }
               // While the reader controls are visible, any tap on the page just hides them.
               if (callbacksRef.current.chromeVisible) {
                 callbacksRef.current.onToggleChrome?.();
-                return;
+                return true;
               }
               if (settingsRef.current.flow !== 'paged') {
                 callbacksRef.current.onToggleChrome?.();
-                return;
+                return true;
               }
               // epub.js sizes a paginated iframe to the width of the whole chapter (several
               // columns), so iframe.innerWidth is not the visible page width, and clientX is
@@ -299,13 +340,64 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
               } else {
                 callbacksRef.current.onToggleChrome?.();
               }
+              return true;
             };
 
-            // Handle the terminal click event in the capture phase. Toggling reader chrome on
-            // pointerup/touchend inserts the host-level chrome catcher before the browser
-            // dispatches the synthesized click, which then immediately hides the chrome again.
-            // A click has no such follow-up event and works for both mouse and touch taps.
-            sink.addEventListener('click', (event: MouseEvent) => handleTap(event.clientX, event.target), true);
+            // Touch taps must be handled explicitly: iOS Safari does not synthesize click events
+            // for taps on non-interactive elements (paragraphs) inside a sandboxed iframe.
+            // preventDefault() on touchend suppresses the compatibility click; otherwise that
+            // click lands on the chrome catcher inserted by this very tap and hides it again.
+            let touchStart: { x: number; y: number; time: number } | null = null;
+            let lastTouchHandled = 0;
+            sink.addEventListener(
+              'touchstart',
+              (event: TouchEvent) => {
+                if (event.touches.length !== 1) {
+                  touchStart = null;
+                  return;
+                }
+                const touch = event.touches[0];
+                touchStart = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+              },
+              { capture: true, passive: true },
+            );
+            sink.addEventListener(
+              'touchend',
+              (event: TouchEvent) => {
+                if (!touchStart || event.changedTouches.length !== 1) {
+                  touchStart = null;
+                  return;
+                }
+                const touch = event.changedTouches[0];
+                const dx = Math.abs(touch.clientX - touchStart.x);
+                const dy = Math.abs(touch.clientY - touchStart.y);
+                const dt = Date.now() - touchStart.time;
+                const target = event.target;
+                touchStart = null;
+                if (dx > 12 || dy > 12 || dt > 600) return;
+                if (!handleTap(touch.clientX, target)) return;
+                lastTouchHandled = Date.now();
+                if (event.cancelable) event.preventDefault();
+              },
+              { capture: true, passive: false },
+            );
+            sink.addEventListener(
+              'touchcancel',
+              () => {
+                touchStart = null;
+              },
+              { capture: true, passive: true },
+            );
+            // Mouse/pen (desktop) taps arrive as ordinary clicks. Ignore a compatibility click
+            // right after a handled touch tap.
+            sink.addEventListener(
+              'click',
+              (event: MouseEvent) => {
+                if (Date.now() - lastTouchHandled < 500) return;
+                handleTap(event.clientX, event.target);
+              },
+              true,
+            );
           } catch {
             // Ignore listener failures in sandboxed frames.
           }

@@ -57,6 +57,7 @@ function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
       text-align: ${settings.justify ? 'justify' : 'initial'} !important;
       padding-left: ${settings.margin}px !important;
       padding-right: ${settings.margin}px !important;
+      ${settings.flow === 'scrolled' ? 'max-width: 760px !important; margin-left: auto !important; margin-right: auto !important;' : ''}
       ${theme.bold ? 'font-weight: 600 !important;' : ''}
       -webkit-hyphens: ${settings.justify ? 'auto' : 'manual'};
       hyphens: ${settings.justify ? 'auto' : 'manual'};
@@ -603,5 +604,11 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
     [],
   );
 
-  return <div ref={containerRef} className='ob-epub h-full w-full' data-ready={ready ? 'true' : 'false'} />;
+  return (
+    <div
+      ref={containerRef}
+      className={`ob-epub h-full w-full${settings.flow === 'scrolled' ? ' ob-epub--scrolled' : ''}`}
+      data-ready={ready ? 'true' : 'false'}
+    />
+  );
 });

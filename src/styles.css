@@ -436,7 +436,13 @@ html[data-preset="tinted"][data-theme="dark"] {
   inset: 0;
   max-width: 860px;
   margin-inline: auto;
-  padding: 0 var(--reader-margin, 28px);
+  padding: 0;
+}
+
+/* Scrolled mode: the scroll container spans the full stage so the scrollbar sits on the screen edge. */
+.ob-epub--scrolled {
+  max-width: none;
+  margin-inline: 0;
 }
 
 .ob-epub-scrolled {

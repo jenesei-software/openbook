@@ -419,6 +419,8 @@ html[data-preset="tinted"][data-theme="dark"] {
   z-index: 60;
   display: flex;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
   overscroll-behavior: none;
   touch-action: manipulation;
 }

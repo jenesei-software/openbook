@@ -301,14 +301,29 @@ function ReadPage() {
     };
   }, []);
 
+  // Match the system/browser chrome to the reader theme while reading and restore it on exit.
   useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const previous = meta?.getAttribute('content') ?? '#F7F3EC';
-    if (meta) meta.setAttribute('content', theme.bg);
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const created = !meta;
+    const previousColor = meta?.getAttribute('content') ?? null;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', theme.bg);
+
+    const root = document.documentElement;
+    const previousColorScheme = root.style.colorScheme;
+    root.style.colorScheme = theme.dark ? 'dark' : 'light';
+
     return () => {
-      if (meta) meta.setAttribute('content', previous);
+      if (created) meta.remove();
+      else if (previousColor === null) meta.removeAttribute('content');
+      else meta.setAttribute('content', previousColor);
+      root.style.colorScheme = previousColorScheme;
     };
-  }, [theme.bg]);
+  }, [theme.bg, theme.dark]);
 
   const activeTocIndex = useMemo(() => {
     if (!loc || toc.length === 0) return -1;

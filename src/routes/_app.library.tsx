@@ -437,7 +437,7 @@ function LibraryPage() {
       />
 
       {hasLocal && (
-        <div className='max-w-[360px]'>
+        <div className='w-full sm:max-w-[360px]'>
           <SegmentedControl
             data={[
               { value: 'local', label: t('library.tabLocal') },

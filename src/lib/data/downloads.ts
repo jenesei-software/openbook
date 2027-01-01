@@ -113,12 +113,17 @@ export async function startDownload(session: jf.Session, item: ItemRow): Promise
   } catch (error) {
     if (writable) await writable.abort();
     const aborted = controller.signal.aborted;
-    const message = aborted ? 'Download canceled.' : error instanceof Error ? error.message : String(error);
-    updateRow(itemId, {
-      status: 'error',
-      error: message,
-      checkedAt: Date.now(),
-    });
+    if (aborted) {
+      // Canceling a download is not a failure: remove the partial file and row entirely.
+      await deleteBookFile(fileName);
+      if (db.downloads.has(itemId)) db.downloads.delete(itemId);
+    } else {
+      updateRow(itemId, {
+        status: 'error',
+        error: error instanceof Error ? error.message : String(error),
+        checkedAt: Date.now(),
+      });
+    }
   } finally {
     active.delete(itemId);
   }

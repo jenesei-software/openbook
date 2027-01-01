@@ -98,6 +98,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
     chromeVisible,
   };
   const searchTokenRef = useRef(-1);
+  const directionRef = useRef<'ltr' | 'rtl' | null>(null);
   const renderedHighlightsRef = useRef<Map<string, string>>(new Map());
   const pendingLocationRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
@@ -187,8 +188,10 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         });
         renditionRef.current = rendition;
 
+        const direction = settingsRef.current.rtl ? 'rtl' : 'ltr';
+        directionRef.current = direction;
         try {
-          rendition.direction(settingsRef.current.rtl ? 'rtl' : 'ltr');
+          rendition.direction(direction);
         } catch {
           // Older builds may not expose direction changes before display.
         }
@@ -411,6 +414,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
       }
       renditionRef.current = null;
       bookRef.current = null;
+      directionRef.current = null;
       setReady(false);
     };
     // Re-initialise only when the file or flow mode changes; other settings are applied in place.
@@ -422,14 +426,18 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
     if (!rendition) return;
     forEachEpubContent(rendition, (contents) => applyEpubContentStyles(contents, settings, theme));
     repaginateEpubViews(rendition);
-  }, [settings, theme, ready]);
+  }, [settings, theme]);
 
-  // Reading direction changes.
+  // Reading direction changes. epub.js clears and re-renders the whole view on every
+  // direction() call, so only call it when the direction actually changed after mount.
   useEffect(() => {
     const rendition = renditionRef.current;
     if (!rendition) return;
+    const next = settings.rtl ? 'rtl' : 'ltr';
+    if (directionRef.current === next) return;
+    directionRef.current = next;
     try {
-      rendition.direction(settings.rtl ? 'rtl' : 'ltr');
+      rendition.direction(next);
     } catch {
       // Ignore unsupported direction changes.
     }

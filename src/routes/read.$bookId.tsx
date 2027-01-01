@@ -51,7 +51,7 @@ function ReadPage() {
 
   const item = items.find((row) => row.id === bookId);
   const download = downloadsMap.get(bookId);
-  const settings = getReaderSettings(bookId);
+  const settings = useMemo(() => getReaderSettings(bookId), [bookId, getReaderSettings]);
   const theme = READER_THEMES[settings.theme];
   const annotations = useMemo(
     () =>

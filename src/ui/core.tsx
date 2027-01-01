@@ -951,7 +951,7 @@ export function Modal(props: AnyProps) {
 
   return (
     <HeroModal isOpen={opened} onOpenChange={handleOpenChange}>
-      <HeroModal.Backdrop variant='blur' isDismissable={closeOnClickOutside} className='!z-[100]'>
+      <HeroModal.Backdrop variant='opaque' isDismissable={closeOnClickOutside} className='!z-[100]'>
         <HeroModal.Container placement={centered ? 'center' : 'auto'} className='!p-3 sm:!w-full sm:!p-4'>
           <HeroModal.Dialog
             className={cx(

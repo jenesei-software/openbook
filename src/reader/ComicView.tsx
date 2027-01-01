@@ -1,0 +1,329 @@
+﻿import unrarWasmUrl from 'node-unrar-js/dist/js/unrar.wasm?url';
+import {
+  type CSSProperties,
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { LoaderCircle } from '../components/ui/icon';
+import type { ReaderViewHandle, ReaderViewProps } from './types';
+
+const IMAGE_EXTENSION = /\.(jpe?g|png|webp|gif|bmp|avif|jxl)$/i;
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function isIgnoredEntry(name: string): boolean {
+  const normalized = name.replace(/\\/g, '/');
+  if (normalized.startsWith('__MACOSX/')) return true;
+  const base = normalized.split('/').pop() ?? '';
+  if (base.startsWith('._') || base.startsWith('.')) return true;
+  return false;
+}
+
+function naturalSort(names: string[]): string[] {
+  return [...names].sort((a, b) => collator.compare(a.replace(/\\/g, '/'), b.replace(/\\/g, '/')));
+}
+
+interface ComicViewProps extends ReaderViewProps {
+  format: 'cbz' | 'cbr';
+}
+
+export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function ComicView(
+  { data, format, settings, initialLocation, initialPercent, onReady, onLocation, onError },
+  ref,
+) {
+  const loaderRef = useRef<(index: number) => Promise<Blob>>(async () => new Blob());
+  const cacheRef = useRef<Map<number, string>>(new Map());
+  const pendingRef = useRef<Set<number>>(new Set());
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const totalRef = useRef(0);
+  totalRef.current = total;
+  const pageRef = useRef(1);
+  pageRef.current = page;
+  const callbacksRef = useRef({ onReady, onLocation, onError });
+  callbacksRef.current = { onReady, onLocation, onError };
+
+  const revokeAll = useCallback(() => {
+    for (const url of cacheRef.current.values()) URL.revokeObjectURL(url);
+    cacheRef.current.clear();
+    pendingRef.current.clear();
+  }, []);
+
+  // Open the archive and prepare a page loader.
+  useEffect(() => {
+    let disposed = false;
+    setLoading(true);
+    setError(null);
+    setTotal(0);
+    revokeAll();
+
+    (async () => {
+      try {
+        let names: string[] = [];
+        let loader: (index: number) => Promise<Blob>;
+
+        if (format === 'cbz') {
+          const JSZip = (await import('jszip')).default;
+          const zip = await JSZip.loadAsync(data);
+          if (disposed) return;
+          names = naturalSort(
+            Object.values(zip.files)
+              .filter((entry) => !entry.dir && IMAGE_EXTENSION.test(entry.name) && !isIgnoredEntry(entry.name))
+              .map((entry) => entry.name),
+          );
+          loader = async (index) => {
+            const file = zip.file(names[index]);
+            if (!file) throw new Error('Page not found in archive.');
+            return file.async('blob');
+          };
+        } else {
+          const wasmBinary = await fetch(unrarWasmUrl).then((response) => response.arrayBuffer());
+          if (disposed) return;
+          const unrar = await import('node-unrar-js');
+          const extractor = await unrar.createExtractorFromData({ wasmBinary, data: data.slice(0) });
+          if (disposed) return;
+          const list = extractor.getFileList();
+          const collected: string[] = [];
+          for (const header of list.fileHeaders) {
+            if (header.flags.directory) continue;
+            if (!IMAGE_EXTENSION.test(header.name)) continue;
+            if (isIgnoredEntry(header.name)) continue;
+            collected.push(header.name);
+          }
+          names = naturalSort(collected);
+          loader = async (index) => {
+            const name = names[index];
+            const extracted = extractor.extract({ files: [name] });
+            for (const file of extracted.files) {
+              if (file.fileHeader.name === name && file.extraction) {
+                return new Blob([file.extraction as unknown as BlobPart]);
+              }
+            }
+            throw new Error('Page not found in archive.');
+          };
+        }
+
+        if (disposed) return;
+        if (names.length === 0) throw new Error('This archive has no readable pages.');
+        loaderRef.current = loader;
+        setTotal(names.length);
+
+        let startPage = 1;
+        const parsed = parseInt(String(initialLocation ?? ''), 10);
+        if (Number.isFinite(parsed) && parsed > 0) startPage = parsed;
+        else if ((initialPercent ?? 0) > 0.005) startPage = Math.round((initialPercent ?? 0) * names.length);
+        startPage = Math.max(1, Math.min(names.length, startPage));
+        setPage(startPage);
+        setLoading(false);
+        callbacksRef.current.onReady?.();
+      } catch (err) {
+        if (disposed) return;
+        const message = err instanceof Error ? err.message : 'Could not open this comic.';
+        setError(message);
+        setLoading(false);
+        callbacksRef.current.onError?.(message);
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      revokeAll();
+    };
+  }, [data, format, revokeAll]);
+
+  const ensurePage = useCallback(async (target: number) => {
+    const count = totalRef.current;
+    if (target < 1 || target > count) return;
+    if (cacheRef.current.has(target) || pendingRef.current.has(target)) return;
+    pendingRef.current.add(target);
+    try {
+      const blob = await loaderRef.current(target - 1);
+      if (totalRef.current !== count) return;
+      const url = URL.createObjectURL(blob);
+      cacheRef.current.set(target, url);
+      setVersion((value) => value + 1);
+    } catch (err) {
+      if (totalRef.current === count) {
+        setError(err instanceof Error ? err.message : 'Could not extract this page.');
+      }
+    } finally {
+      pendingRef.current.delete(target);
+    }
+  }, []);
+
+  const step = settings.spread ? 2 : 1;
+
+  // Load current and neighbouring pages; release far-away ones.
+  useEffect(() => {
+    if (!total) return;
+    const spread = settings.spread;
+    const wanted = [page];
+    if (spread) wanted.push(page + 1);
+    wanted.push(page + step, page + step + 1, page - step, page - step - 1);
+    for (const target of wanted) {
+      if (target >= 1 && target <= total) void ensurePage(target);
+    }
+    for (const [cachedPage, url] of cacheRef.current) {
+      if (Math.abs(cachedPage - page) > 8) {
+        URL.revokeObjectURL(url);
+        cacheRef.current.delete(cachedPage);
+      }
+    }
+    void version;
+  }, [page, total, step, settings.spread, ensurePage]);
+
+  // Report reading position.
+  useEffect(() => {
+    if (!total) return;
+    const lastVisible = settings.spread ? Math.min(total, page + 1) : page;
+    callbacksRef.current.onLocation({
+      percent: Math.min(1, lastVisible / total),
+      location: String(page),
+      chapter: null,
+      page,
+      pageCount: total,
+    });
+  }, [page, total, settings.spread]);
+
+  const goToPage = (next: number) => {
+    const count = totalRef.current;
+    if (!count) return;
+    const clamped = Math.max(1, Math.min(count, next));
+    setPage(clamped);
+  };
+
+  const settingsLiveRef = useRef(settings);
+  settingsLiveRef.current = settings;
+
+  function settingsRefCurrent() {
+    return settingsLiveRef.current;
+  }
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      next() {
+        const count = totalRef.current;
+        if (!count) return;
+        setPage((current) => Math.min(count, current + (settingsRefCurrent().spread ? 2 : 1)));
+      },
+      prev() {
+        setPage((current) => Math.max(1, current - (settingsRefCurrent().spread ? 2 : 1)));
+      },
+      goTo(location: string) {
+        const parsed = parseInt(location, 10);
+        if (Number.isFinite(parsed)) goToPage(parsed);
+      },
+      goToPercent(percent: number) {
+        if (!totalRef.current) return;
+        goToPage(Math.round(Math.max(0, Math.min(1, percent)) * totalRef.current));
+      },
+      search() {},
+      cancelSearch() {},
+      clearSelection() {},
+      zoomIn() {
+        setZoom((value) => Math.min(4, Math.round(value * 125) / 100));
+      },
+      zoomOut() {
+        setZoom((value) => Math.max(0.5, Math.round((value / 1.25) * 100) / 100));
+      },
+      addHighlight() {},
+      removeHighlight() {},
+    }),
+    [],
+  );
+
+  const logicalPages = useMemo(() => {
+    if (!total) return [];
+    const pages = settings.spread ? [page, page + 1].filter((value) => value <= total) : [page];
+    return settings.rtl ? [...pages].reverse() : pages;
+  }, [page, total, settings.spread, settings.rtl]);
+
+  const currentReady = logicalPages.every((value) => cacheRef.current.has(value));
+
+  const imageStyle = (): CSSProperties => {
+    const filter = settings.dim ? 'brightness(0.82) contrast(1.02)' : undefined;
+    if (settings.fit === 'width') {
+      return {
+        filter,
+        width: settings.spread ? '50%' : '100%',
+        maxWidth: 'none',
+        height: 'auto',
+        flex: 'none',
+      };
+    }
+    return {
+      filter,
+      maxHeight: `calc((100dvh - 44px) / ${zoom})`,
+      maxWidth: settings.spread ? 'calc(50% - 4px)' : '100%',
+      width: 'auto',
+      height: 'auto',
+      flex: 'none',
+      objectFit: 'contain',
+    };
+  };
+
+  return (
+    <div className='ob-comic-scroll'>
+      {error ? (
+        <div className='m-auto max-w-md p-6 text-center text-sm'>{error}</div>
+      ) : loading ? (
+        <div className='m-auto flex items-center gap-2 p-6 text-sm opacity-80'>
+          <LoaderCircle size={18} className='ob-spin' />
+          {String(format).toUpperCase()}
+        </div>
+      ) : (
+        <div
+          className='m-auto flex items-center justify-center'
+          style={{
+            flexDirection: settings.spread ? 'row' : 'column',
+            gap: settings.spread ? 8 : 10,
+            width: settings.fit === 'width' ? `${zoom * 100}%` : 'auto',
+            maxWidth: settings.fit === 'width' ? 'none' : '100%',
+            minWidth: settings.fit === 'width' ? '100%' : undefined,
+          }}
+        >
+          {logicalPages.map((value) => {
+            const url = cacheRef.current.get(value);
+            if (!url) {
+              return (
+                <div
+                  key={value}
+                  className='flex items-center justify-center rounded-xl bg-black/10'
+                  style={{ width: 260, height: 380, maxWidth: '100%' }}
+                >
+                  <LoaderCircle size={22} className='ob-spin opacity-60' />
+                </div>
+              );
+            }
+            return (
+              <img
+                key={value}
+                src={url}
+                alt={`Page ${value}`}
+                className='ob-comic-page'
+                draggable={false}
+                style={imageStyle()}
+                onLoad={() => setVersion((v) => v + 1)}
+              />
+            );
+          })}
+        </div>
+      )}
+      {!loading && !error && !currentReady && (
+        <span className='pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-white'>
+          <LoaderCircle size={13} className='ob-spin' />
+        </span>
+      )}
+    </div>
+  );
+});

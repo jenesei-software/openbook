@@ -1,0 +1,599 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+:root {
+  --ob-page-pad: 16px;
+  --ob-sidebar-width: 250px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --ob-page-pad: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --ob-page-pad: 32px;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+    overflow-x: clip;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 20%, transparent);
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--foreground) 35%, transparent);
+    background-clip: content-box;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+/* Theme presets: distinct neutral palettes and surfaces (light + dark). */
+html[data-preset="warm"][data-theme="light"] {
+  --background: oklch(97.4% 0.012 78);
+  --background-secondary: oklch(95% 0.015 78);
+  --surface: oklch(99.4% 0.007 82);
+  --overlay: oklch(99.4% 0.007 82);
+  --default: oklch(93.6% 0.015 78);
+  --default-hover: oklch(91.8% 0.016 78);
+  --field-background: oklch(99.6% 0.005 82);
+  --border: oklch(90% 0.016 76);
+  --separator: oklch(92% 0.014 76);
+  --foreground: oklch(23% 0.016 58);
+  --muted: oklch(52% 0.024 68);
+}
+
+html[data-preset="warm"][data-theme="dark"] {
+  --background: oklch(15% 0.014 62);
+  --background-secondary: oklch(18% 0.016 62);
+  --surface: oklch(22% 0.014 66);
+  --overlay: oklch(22% 0.014 66);
+  --default: oklch(28% 0.016 66);
+  --default-hover: oklch(31% 0.016 66);
+  --field-background: oklch(24% 0.014 66);
+  --border: oklch(33% 0.016 66);
+  --separator: oklch(30% 0.014 66);
+  --foreground: oklch(96% 0.01 78);
+  --muted: oklch(74% 0.02 72);
+}
+
+html[data-preset="cool"][data-theme="light"] {
+  --background: oklch(98.6% 0.007 240);
+  --background-secondary: oklch(96.4% 0.01 240);
+  --surface: oklch(100% 0 0);
+  --overlay: oklch(100% 0 0);
+  --default: oklch(95% 0.01 240);
+  --default-hover: oklch(93% 0.012 240);
+  --field-background: oklch(100% 0 0);
+  --border: oklch(90.5% 0.012 240);
+  --separator: oklch(92.5% 0.01 240);
+  --foreground: oklch(21% 0.018 258);
+  --muted: oklch(53% 0.022 250);
+}
+
+html[data-preset="cool"][data-theme="dark"] {
+  --background: oklch(11.5% 0.008 250);
+  --background-secondary: oklch(14.5% 0.01 250);
+  --surface: oklch(19% 0.011 250);
+  --overlay: oklch(19% 0.011 250);
+  --default: oklch(25% 0.013 250);
+  --default-hover: oklch(28% 0.014 250);
+  --field-background: oklch(21% 0.011 250);
+  --border: oklch(29% 0.015 250);
+  --separator: oklch(26% 0.013 250);
+  --foreground: oklch(95% 0.006 250);
+  --muted: oklch(72% 0.022 250);
+}
+
+html[data-preset="tinted"][data-theme="light"] {
+  --background: color-mix(in oklab, var(--accent) 10%, oklch(97% 0 0));
+  --background-secondary: color-mix(in oklab, var(--accent) 14%, oklch(96% 0 0));
+  --surface: color-mix(in oklab, var(--accent) 6%, white);
+  --overlay: color-mix(in oklab, var(--accent) 6%, white);
+  --default: color-mix(in oklab, var(--accent) 16%, oklch(94% 0 0));
+  --default-hover: color-mix(in oklab, var(--accent) 20%, oklch(94% 0 0));
+  --field-background: color-mix(in oklab, var(--accent) 4%, white);
+  --border: color-mix(in oklab, var(--accent) 22%, oklch(90% 0 0));
+  --separator: color-mix(in oklab, var(--accent) 16%, oklch(92% 0 0));
+  --foreground: color-mix(in oklab, var(--accent) 14%, oklch(21% 0.006 286));
+  --muted: color-mix(in oklab, var(--accent) 24%, oklch(55% 0.014 286));
+}
+
+html[data-preset="tinted"][data-theme="dark"] {
+  --background: color-mix(in oklab, var(--accent) 22%, oklch(12% 0.005 285.82));
+  --background-secondary: color-mix(in oklab, var(--accent) 26%, oklch(15% 0.005 285.82));
+  --surface: color-mix(in oklab, var(--accent) 20%, oklch(21% 0.006 285.89));
+  --overlay: color-mix(in oklab, var(--accent) 20%, oklch(21% 0.006 285.89));
+  --default: color-mix(in oklab, var(--accent) 26%, oklch(27.4% 0.006 286));
+  --default-hover: color-mix(in oklab, var(--accent) 32%, oklch(27.4% 0.006 286));
+  --field-background: color-mix(in oklab, var(--accent) 22%, oklch(21% 0.006 285.89));
+  --border: color-mix(in oklab, var(--accent) 34%, oklch(28% 0.006 286));
+  --separator: color-mix(in oklab, var(--accent) 28%, oklch(25% 0.006 286));
+  --foreground: color-mix(in oklab, var(--accent) 8%, oklch(98% 0 0));
+  --muted: color-mix(in oklab, var(--accent) 24%, oklch(76% 0.015 286));
+}
+
+.select__trigger {
+  min-height: 2.5rem;
+  font-size: 1rem;
+}
+
+.select__value {
+  font-size: 1rem;
+}
+
+.select,
+.combo-box,
+.date-picker {
+  gap: 0.375rem;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* App shell */
+@layer components {
+  .ui-shell-main {
+    padding-left: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: calc(122px + env(safe-area-inset-bottom));
+    overflow-x: clip;
+  }
+
+  @media (min-width: 768px) {
+    .ui-shell-main {
+      padding-left: var(--ob-sidebar-width, 250px);
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  }
+}
+
+.ob-sidebar {
+  width: var(--ob-sidebar-width, 250px);
+}
+
+@keyframes ob-page-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-transition {
+  min-width: 0;
+}
+
+.page-transition--up {
+  animation: ob-page-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition--up {
+    animation: none;
+  }
+}
+
+@keyframes ob-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ui-overlay-in {
+  animation: ob-fade-in 160ms ease-out;
+}
+
+/* Book covers */
+.ob-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: calc(var(--radius) * 1.5);
+  background:
+    radial-gradient(120% 120% at 20% 0%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 60%),
+    var(--background-secondary);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 8px 20px -10px rgb(0 0 0 / 0.28);
+}
+
+.ob-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ob-cover-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+  color: var(--foreground);
+}
+
+.ob-cover-title {
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ob-cover-format {
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+.ob-cover-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: rgb(22 163 74 / 0.92);
+  backdrop-filter: blur(6px);
+}
+
+.ob-cover-badge--warning {
+  background: rgb(217 119 6 / 0.95);
+}
+
+.ob-cover-badge--progress {
+  right: 8px;
+  bottom: auto;
+  top: 8px;
+  background: rgb(0 0 0 / 0.6);
+}
+
+.ob-cover-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.ob-cover-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.ob-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ob-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Reader */
+.ob-reader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+.ob-reader-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* epub.js mount points */
+.ob-epub {
+  position: absolute;
+  inset: 0;
+  max-width: 860px;
+  margin-inline: auto;
+  padding: 0 var(--reader-margin, 28px);
+}
+
+.ob-epub-scrolled {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.ob-pdf-scroll,
+.ob-comic-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  scroll-behavior: auto;
+}
+
+.ob-pdf-page,
+.ob-comic-page {
+  display: block;
+  flex: none;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.18);
+  background: #fff;
+}
+
+.ob-comic-page {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ob-reader-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent);
+  color: #fff;
+}
+
+.ob-reader-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent);
+  color: #fff;
+}
+
+.ob-reader-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: none;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.ob-reader-btn:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.ob-reader-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ob-sheet-panel {
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.3);
+}
+
+.ob-tap-zone {
+  position: absolute;
+  z-index: 10;
+}
+
+.ob-tap-zone--left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 28%;
+}
+
+.ob-tap-zone--right {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 28%;
+}
+
+.ob-tap-zone--center {
+  top: 15%;
+  bottom: 15%;
+  left: 28%;
+  right: 28%;
+}
+
+.ob-reader-next-hint {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  z-index: 5;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.25;
+  color: #fff;
+}
+
+.ob-annotation-flash {
+  animation: ob-flash 1.6s ease-out;
+}
+
+@keyframes ob-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 4px var(--accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.ob-spin {
+  animation: ob-spin 0.9s linear infinite;
+}
+
+@keyframes ob-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Full-bleed horizontal shelves: the page inset belongs to the first/last item, never to the scroller. */
+.ob-hscroll {
+  margin-left: calc(var(--ob-page-pad) * -1);
+  margin-right: calc(var(--ob-page-pad) * -1);
+}
+
+.ob-hscroll > :first-child {
+  margin-left: var(--ob-page-pad);
+}
+
+.ob-hscroll > :last-child {
+  margin-right: var(--ob-page-pad);
+}
+
+/* Book description rendered from sanitized Jellyfin HTML. */
+.ob-overview p,
+.ob-overview div {
+  margin: 0 0 0.75em;
+}
+
+.ob-overview p:last-child,
+.ob-overview div:last-child {
+  margin-bottom: 0;
+}
+
+.ob-overview ul,
+.ob-overview ol {
+  margin: 0 0 0.75em;
+  padding-left: 1.25em;
+}
+
+.ob-overview ul {
+  list-style: disc;
+}
+
+.ob-overview ol {
+  list-style: decimal;
+}
+
+.ob-overview a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.ob-overview h1,
+.ob-overview h2,
+.ob-overview h3,
+.ob-overview h4,
+.ob-overview h5,
+.ob-overview h6 {
+  margin: 0 0 0.5em;
+  font-weight: 700;
+}

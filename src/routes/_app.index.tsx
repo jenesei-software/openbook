@@ -35,7 +35,7 @@ function ShelfSection({
   title: string;
   items: ItemRow[];
   total?: number;
-  search?: { filter?: FilterId; sort?: SortId; view?: 'flat' };
+  search?: { filter?: FilterId; sort?: SortId; view?: 'flat'; source?: 'local' };
   progressMap: Map<string, ProgressRow>;
   downloadsMap: ReturnType<typeof useDownloadsMap>;
 }) {
@@ -44,7 +44,7 @@ function ShelfSection({
     <section className='min-w-0'>
       <div className='mb-3 flex items-center justify-between gap-2'>
         <h2 className='text-lg font-bold tracking-tight sm:text-xl'>{title}</h2>
-        {total !== undefined && total > items.length && (
+        {total !== undefined && (total > items.length || search?.source === 'local') && (
           <Link
             to='/library'
             search={search}
@@ -68,7 +68,7 @@ function ShelfSection({
 
 function HomePage() {
   const { t } = useI18n();
-  const { online, syncing, initialized, refreshLibrary } = useAuth();
+  const { online, syncing, initialized, refreshLibrary, localMode } = useAuth();
   const items = useItems();
   const progressMap = useProgressMap();
   const downloadsMap = useDownloadsMap();
@@ -79,17 +79,24 @@ function HomePage() {
       const remote = item.lastPlayedDate ? Date.parse(item.lastPlayedDate) || 0 : 0;
       return Math.max(local, remote);
     };
+    const localItems = items.filter((item) => item.source === 'local');
+    const jellyfinItems = items.filter((item) => item.source !== 'local');
+    const local = [...localItems].sort((a, b) => {
+      const diff = lastActivity(b) - lastActivity(a);
+      if (diff !== 0) return diff;
+      return (b.dateCreated || '').localeCompare(a.dateCreated || '');
+    });
     // Only books that are still being read: finished ("played" on the server or >= 99.5%) are excluded.
-    const reading = items
+    const reading = jellyfinItems
       .filter((item) => !item.played && isReading(readPercent(progressMap.get(item.id), item)))
       .sort((a, b) => lastActivity(b) - lastActivity(a));
     // "Recently read" means recently *finished* books, most recently completed first.
-    const recentlyRead = items
+    const recentlyRead = jellyfinItems
       .filter((item) => isFinished(readPercent(progressMap.get(item.id), item)))
       .sort((a, b) => lastActivity(b) - lastActivity(a));
-    const recent = [...items].sort((a, b) => (b.dateCreated || '').localeCompare(a.dateCreated || ''));
-    const favorites = items.filter((item) => item.isFavorite);
-    return { reading, recentlyRead, recent, favorites };
+    const recent = [...jellyfinItems].sort((a, b) => (b.dateCreated || '').localeCompare(a.dateCreated || ''));
+    const favorites = jellyfinItems.filter((item) => item.isFavorite);
+    return { local, reading, recentlyRead, recent, favorites };
   }, [items, progressMap]);
 
   if (!items.length) {
@@ -98,10 +105,14 @@ function HomePage() {
         <PageHeader
           title={t('home.greeting')}
           actions={
-            <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
+            !localMode ? (
+              <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
+            ) : undefined
           }
         />
-        {!online ? (
+        {localMode ? (
+          <StateView icon={<BookOpen size={26} />} title={t('library.emptyLocal')} />
+        ) : !online ? (
           <StateView
             icon={<WifiOff size={26} />}
             title={t('downloads.offline')}
@@ -129,50 +140,69 @@ function HomePage() {
     <div className='flex flex-col gap-7'>
       <PageHeader
         title={t('home.greeting')}
-        actions={<RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />}
+        actions={
+          !localMode ? (
+            <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
+          ) : undefined
+        }
       />
 
-      {sections.reading.length > 0 ? (
+      {sections.local.length > 0 && (
         <ShelfSection
-          title={t('home.continue')}
-          items={sections.reading.slice(0, 12)}
-          total={sections.reading.length}
-          search={{ filter: 'reading' }}
+          title={t('nav.localLibrary')}
+          items={sections.local.slice(0, 12)}
+          total={sections.local.length}
+          search={{ source: 'local' }}
           progressMap={progressMap}
           downloadsMap={downloadsMap}
         />
-      ) : (
-        <section>
-          <h2 className='mb-2 text-lg font-bold tracking-tight sm:text-xl'>{t('home.continue')}</h2>
-          <p className='text-sm text-[var(--muted)]'>{t('home.emptyContinue')}</p>
-        </section>
       )}
 
-      <ShelfSection
-        title={t('home.recentlyRead')}
-        items={sections.recentlyRead.slice(0, 12)}
-        total={sections.recentlyRead.length}
-        search={{ filter: 'finished' }}
-        progressMap={progressMap}
-        downloadsMap={downloadsMap}
-      />
+      {!localMode && (
+        <>
+          {sections.reading.length > 0 ? (
+            <ShelfSection
+              title={t('home.continue')}
+              items={sections.reading.slice(0, 12)}
+              total={sections.reading.length}
+              search={{ filter: 'reading' }}
+              progressMap={progressMap}
+              downloadsMap={downloadsMap}
+            />
+          ) : (
+            <section>
+              <h2 className='mb-2 text-lg font-bold tracking-tight sm:text-xl'>{t('home.continue')}</h2>
+              <p className='text-sm text-[var(--muted)]'>{t('home.emptyContinue')}</p>
+            </section>
+          )}
 
-      <ShelfSection
-        title={t('home.recent')}
-        items={sections.recent.slice(0, 12)}
-        total={sections.recent.length}
-        search={{ sort: 'added', view: 'flat' }}
-        progressMap={progressMap}
-        downloadsMap={downloadsMap}
-      />
-      <ShelfSection
-        title={t('home.favorites')}
-        items={sections.favorites.slice(0, 12)}
-        total={sections.favorites.length}
-        search={{ filter: 'favorites' }}
-        progressMap={progressMap}
-        downloadsMap={downloadsMap}
-      />
+          <ShelfSection
+            title={t('home.recentlyRead')}
+            items={sections.recentlyRead.slice(0, 12)}
+            total={sections.recentlyRead.length}
+            search={{ filter: 'finished' }}
+            progressMap={progressMap}
+            downloadsMap={downloadsMap}
+          />
+
+          <ShelfSection
+            title={t('home.recent')}
+            items={sections.recent.slice(0, 12)}
+            total={sections.recent.length}
+            search={{ sort: 'added', view: 'flat' }}
+            progressMap={progressMap}
+            downloadsMap={downloadsMap}
+          />
+          <ShelfSection
+            title={t('home.favorites')}
+            items={sections.favorites.slice(0, 12)}
+            total={sections.favorites.length}
+            search={{ filter: 'favorites' }}
+            progressMap={progressMap}
+            downloadsMap={downloadsMap}
+          />
+        </>
+      )}
     </div>
   );
 }

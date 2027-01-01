@@ -221,12 +221,14 @@ export async function syncLibrary(session: jf.Session, signal?: AbortSignal): Pr
   const aliveFolders = new Set(finalFolders.map((row) => row.id));
   for (const row of finalFolders) upsertFolder(row);
   for (const existing of [...db.folders.values()]) {
+    if (existing.source === 'local') continue;
     if (!aliveFolders.has(existing.id)) db.folders.delete(existing.id);
   }
 
   const alive = new Set(rows.map((row) => row.id));
   for (const row of rows) upsertItem(row);
   for (const existing of [...db.items.values()]) {
+    if (existing.source === 'local') continue;
     if (!alive.has(existing.id)) db.items.delete(existing.id);
   }
   await mergeServerProgress(rows);
@@ -238,6 +240,14 @@ export async function syncLibrary(session: jf.Session, signal?: AbortSignal): Pr
 
 function queueId(kind: QueueKind, itemId: string): string {
   return `${kind}:${itemId}`;
+}
+
+function isLocalItem(itemId: string): boolean {
+  try {
+    return getDb().items.get(itemId)?.source === 'local';
+  } catch {
+    return false;
+  }
 }
 
 function enqueue(kind: QueueKind, itemId: string, payload: unknown): void {
@@ -361,11 +371,9 @@ export function setFavoriteLocal(itemId: string, favorite: boolean, session: jf.
       draft.updatedAt = now();
     });
   }
-  if (session) {
+  if (session && !isLocalItem(itemId)) {
     enqueueFavorite(itemId, favorite);
     void flushQueue(session);
-  } else {
-    enqueueFavorite(itemId, favorite);
   }
 }
 
@@ -380,11 +388,9 @@ export function setPlayedLocal(itemId: string, played: boolean, session: jf.Sess
   if (played) {
     saveProgressLocal(itemId, { percent: 1 }, session);
   }
-  if (session) {
+  if (session && !isLocalItem(itemId)) {
     enqueuePlayed(itemId, played);
     void flushQueue(session);
-  } else {
-    enqueuePlayed(itemId, played);
   }
 }
 
@@ -450,8 +456,10 @@ export function saveProgressLocal(itemId: string, update: ProgressUpdate, sessio
     });
   }
 
-  enqueueProgress(itemId, clamped);
-  if (session) void flushQueue(session);
+  if (session && item?.source !== 'local') {
+    enqueueProgress(itemId, clamped);
+    void flushQueue(session);
+  }
 }
 
 export function resetProgressLocal(itemId: string, session: jf.Session | null): void {
@@ -477,7 +485,7 @@ export function upsertAnnotation(row: Omit<AnnotationRow, 'updatedAt' | 'syncedA
   } else {
     db.annotations.insert(full);
   }
-  enqueuePrefs(row.itemId);
+  if (!isLocalItem(row.itemId)) enqueuePrefs(row.itemId);
 }
 
 export function removeAnnotation(id: string, session: jf.Session | null): void {
@@ -489,8 +497,10 @@ export function removeAnnotation(id: string, session: jf.Session | null): void {
     draft.updatedAt = now();
     draft.syncedAt = 0;
   });
-  enqueuePrefs(row.itemId);
-  if (session) void flushQueue(session);
+  if (!isLocalItem(row.itemId)) {
+    enqueuePrefs(row.itemId);
+    if (session) void flushQueue(session);
+  }
 }
 
 function mergeAnnotationRows(serverRows: AnnotationRow[]): void {

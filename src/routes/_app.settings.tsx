@@ -24,7 +24,14 @@ import {
 } from '../lib/app/theme';
 import { getDb, wipeLocalData } from '../lib/data/db';
 import { deleteDownload } from '../lib/data/downloads';
-import { deleteBookFile, listBookFiles, requestPersistentStorage, storageEstimate } from '../lib/data/opfs';
+import {
+  deleteBookFile,
+  deleteLocalStoredFile,
+  listBookFiles,
+  listLocalStoredFiles,
+  requestPersistentStorage,
+  storageEstimate,
+} from '../lib/data/opfs';
 import { useDownloadsList, useItems, useQueueList } from '../lib/data/queries';
 import { deviceStatusOf, formatDateTime } from '../lib/data/status';
 import { flushQueue } from '../lib/data/sync';
@@ -98,7 +105,7 @@ function SettingsPage() {
     updatePreserveFolders,
     updateReaderDefaults,
   } = useSettingsStore();
-  const { session, signOut, refreshLibrary, syncing, lastSyncAt, online, syncError } = useAuth();
+  const { session, localMode, signOut, refreshLibrary, syncing, lastSyncAt, online, syncError } = useAuth();
   const items = useItems();
   const downloads = useDownloadsList();
   const queue = useQueueList();
@@ -174,6 +181,8 @@ function SettingsPage() {
           await wipeLocalData(db);
           const files = await listBookFiles();
           for (const name of files.keys()) await deleteBookFile(name);
+          const localFiles = await listLocalStoredFiles();
+          for (const name of localFiles.keys()) await deleteLocalStoredFile(name);
           if (session && online) await refreshLibrary();
           notifications.show({ title: t('settings.saved') });
         })();
@@ -415,14 +424,18 @@ function SettingsPage() {
           />
           <StorageMeter used={usedBytes} quota={usage?.quota ?? 0} className='max-w-[420px]' />
           <div className='flex flex-wrap gap-2'>
-            <Button variant='default' loading={checking || syncing} onClick={() => void checkUpdates()}>
-              <RefreshCw size={16} />
-              {t('settings.checkUpdates')}
-            </Button>
-            <Button variant='default' onClick={() => void syncNow()} disabled={!online}>
-              <Download size={16} />
-              {t('downloads.syncNow')}
-            </Button>
+            {!localMode && (
+              <>
+                <Button variant='default' loading={checking || syncing} onClick={() => void checkUpdates()}>
+                  <RefreshCw size={16} />
+                  {t('settings.checkUpdates')}
+                </Button>
+                <Button variant='default' onClick={() => void syncNow()} disabled={!online}>
+                  <Download size={16} />
+                  {t('downloads.syncNow')}
+                </Button>
+              </>
+            )}
             <Button
               variant='default'
               loading={persisted === null}
@@ -442,13 +455,15 @@ function SettingsPage() {
             </Button>
           </div>
           <div className='rounded-xl bg-[var(--default)] px-3 py-2.5 text-sm'>
-            {checking
-              ? t('common.loading')
-              : outdatedCount > 0
-                ? t('settings.updatedCount', { count: outdatedCount })
-                : downloads.length > 0
-                  ? t('settings.upToDate')
-                  : t('downloads.empty')}
+            {localMode
+              ? t('downloads.localHint')
+              : checking
+                ? t('common.loading')
+                : outdatedCount > 0
+                  ? t('settings.updatedCount', { count: outdatedCount })
+                  : downloads.length > 0
+                    ? t('settings.upToDate')
+                    : t('downloads.empty')}
           </div>
           {queue.length > 0 && (
             <p className='text-sm text-[var(--muted)]'>{t('downloads.pending', { count: queue.length })}</p>
@@ -461,29 +476,44 @@ function SettingsPage() {
 
       <SectionCard title={t('settings.account')}>
         <div className='flex flex-col gap-3'>
-          <div className='grid gap-2 text-sm sm:grid-cols-2'>
-            <div className='flex min-w-0 items-center gap-2 rounded-xl bg-[var(--default)] px-3 py-2'>
-              <Server size={16} className='shrink-0 text-[var(--muted)]' />
-              <span className='min-w-0 truncate'>{session?.serverName || session?.serverUrl}</span>
-            </div>
-            <div className='flex min-w-0 items-center gap-2 rounded-xl bg-[var(--default)] px-3 py-2'>
-              <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)]'>
-                {(session?.userName ?? '?').slice(0, 1).toUpperCase()}
-              </span>
-              <span className='min-w-0 truncate'>{session?.userName}</span>
-            </div>
-          </div>
-          <p className='text-xs text-[var(--muted)]'>
-            {lastSyncAt
-              ? t('downloads.lastSync', { time: formatDateTime(lastSyncAt, locale) })
-              : t('downloads.neverSynced')}
-          </p>
-          <div>
-            <Button variant='light' color='red' onClick={confirmDisconnect}>
-              <LogOut size={16} />
-              {t('settings.disconnect')}
-            </Button>
-          </div>
+          {localMode && !session ? (
+            <>
+              <p className='text-sm font-medium'>{t('nav.localLibrary')}</p>
+              <p className='text-xs text-[var(--muted)]'>{t('auth.localHint')}</p>
+              <div>
+                <Button variant='default' onClick={() => void signOut()}>
+                  <LogOut size={16} />
+                  {t('settings.localSignIn')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className='grid gap-2 text-sm sm:grid-cols-2'>
+                <div className='flex min-w-0 items-center gap-2 rounded-xl bg-[var(--default)] px-3 py-2'>
+                  <Server size={16} className='shrink-0 text-[var(--muted)]' />
+                  <span className='min-w-0 truncate'>{session?.serverName || session?.serverUrl}</span>
+                </div>
+                <div className='flex min-w-0 items-center gap-2 rounded-xl bg-[var(--default)] px-3 py-2'>
+                  <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)]'>
+                    {(session?.userName ?? '?').slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className='min-w-0 truncate'>{session?.userName}</span>
+                </div>
+              </div>
+              <p className='text-xs text-[var(--muted)]'>
+                {lastSyncAt
+                  ? t('downloads.lastSync', { time: formatDateTime(lastSyncAt, locale) })
+                  : t('downloads.neverSynced')}
+              </p>
+              <div>
+                <Button variant='light' color='red' onClick={confirmDisconnect}>
+                  <LogOut size={16} />
+                  {t('settings.disconnect')}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </SectionCard>
 

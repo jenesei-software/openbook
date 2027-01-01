@@ -6,8 +6,13 @@ import {
 } from '@tanstack/db';
 import type { BookFormat } from '../jellyfin/types';
 
+export type ItemSource = 'jellyfin' | 'local';
+
 export interface ItemRow {
   id: string;
+  source?: ItemSource;
+  localFile?: string;
+  localCoverFile?: string;
   name: string;
   sortName: string;
   authors: string[];
@@ -36,6 +41,7 @@ export interface ItemRow {
 
 export interface FolderRow {
   id: string;
+  source?: ItemSource;
   name: string;
   sortName: string;
   parentId: string | null;
@@ -239,6 +245,26 @@ export async function wipeLocalData(db: AppDb): Promise<void> {
   for (const table of [db.items, db.folders, db.progress, db.annotations, db.downloads, db.queue] as const) {
     for (const key of [...table.keys()]) table.delete(key);
   }
+}
+
+/** Clears Jellyfin-derived data and sync state while keeping locally imported books. */
+export async function wipeJellyfinData(db: AppDb): Promise<void> {
+  const localItemIds = new Set<string>();
+  for (const row of [...db.items.values()]) {
+    if (row.source === 'local') localItemIds.add(row.id);
+    else db.items.delete(row.id);
+  }
+  for (const row of [...db.folders.values()]) {
+    if (row.source !== 'local') db.folders.delete(row.id);
+  }
+  for (const row of [...db.progress.values()]) {
+    if (!localItemIds.has(row.itemId)) db.progress.delete(row.itemId);
+  }
+  for (const row of [...db.annotations.values()]) {
+    if (!localItemIds.has(row.itemId)) db.annotations.delete(row.id);
+  }
+  for (const row of [...db.downloads.values()]) db.downloads.delete(row.itemId);
+  for (const row of [...db.queue.values()]) db.queue.delete(row.id);
 }
 
 export function wait(ms: number): Promise<void> {

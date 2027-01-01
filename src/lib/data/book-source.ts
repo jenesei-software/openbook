@@ -1,7 +1,7 @@
 import * as jf from '../jellyfin/client';
 import type { MediaSourceInfo } from '../jellyfin/types';
 import type { DownloadRow, ItemRow } from './db';
-import { readBookFile } from './opfs';
+import { readBookFile, readLocalStoredFile } from './opfs';
 
 export class BookSourceError extends Error {
   constructor(
@@ -14,7 +14,7 @@ export class BookSourceError extends Error {
 }
 
 export interface LoadBookBytesOptions {
-  item: Pick<ItemRow, 'id' | 'etag'>;
+  item: Pick<ItemRow, 'id' | 'etag'> & Partial<Pick<ItemRow, 'source' | 'localFile'>>;
   download?: DownloadRow;
   session: jf.Session | null;
   online: boolean;
@@ -117,6 +117,12 @@ export async function loadBookBytes(
   options: LoadBookBytesOptions,
 ): Promise<{ data: ArrayBuffer; source: BookBytesSource }> {
   const { item, download, session, online, signal, onProgress } = options;
+
+  if (item.source === 'local') {
+    const file = item.localFile ? await readLocalStoredFile(item.localFile) : null;
+    if (!file) throw new Error('The local book file is missing.');
+    return { data: await file.arrayBuffer(), source: 'local' };
+  }
 
   if (download?.status === 'done') {
     const file = await readBookFile(download.fileName);

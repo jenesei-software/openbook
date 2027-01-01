@@ -6,7 +6,16 @@ import { RefreshButton } from '../components/refresh-button';
 import { StateView } from '../components/state-view';
 import { StorageMeter } from '../components/storage-meter';
 import { Button, Card, cn, Loader, Progress } from '../components/ui/core';
-import { AlertTriangle, CircleCheck, CloudUpload, Download, RefreshCw, Trash2, X } from '../components/ui/icon/index';
+import {
+  AlertTriangle,
+  CircleCheck,
+  CloudUpload,
+  Database,
+  Download,
+  RefreshCw,
+  Trash2,
+  X,
+} from '../components/ui/icon/index';
 import { modals } from '../components/ui/modals';
 import { notifications } from '../components/ui/notifications';
 import { VirtualList } from '../components/virtual-list';
@@ -48,7 +57,7 @@ function itemMeta(item: ItemRow): string {
 
 function DownloadsPage() {
   const { t } = useI18n();
-  const { session, online, syncing, refreshLibrary, syncError } = useAuth();
+  const { session, localMode, online, syncing, refreshLibrary, syncError } = useAuth();
   const downloads = useDownloadsList();
   const items = useItems();
   const queue = useQueueList();
@@ -156,6 +165,10 @@ function DownloadsPage() {
     () => [...onDevice, ...outdated].reduce((total, entry) => total + entry.row.bytes, 0),
     [onDevice, outdated],
   );
+  const localUsedBytes = useMemo(
+    () => items.reduce((total, item) => (item.source === 'local' ? total + (item.size || 0) : total), 0),
+    [items],
+  );
   useEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
@@ -240,43 +253,62 @@ function DownloadsPage() {
       <PageHeader
         title={t('downloads.title')}
         actions={
-          <RefreshButton
-            loading={syncing || syncingNow}
-            onClick={() => void syncNow()}
-            label={t('downloads.syncNow')}
-          />
+          !localMode ? (
+            <RefreshButton
+              loading={syncing || syncingNow}
+              onClick={() => void syncNow()}
+              label={t('downloads.syncNow')}
+            />
+          ) : undefined
         }
       />
 
-      <Card withBorder p='md' radius='md'>
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
-          <div className='flex min-w-0 flex-1 items-center gap-3'>
-            <span
-              className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-                !online
-                  ? 'bg-[var(--warning-soft,rgba(217,119,6,0.14))] text-[var(--warning,#b45309)]'
-                  : 'bg-[var(--accent-soft)] text-[var(--accent)]',
-              )}
-            >
-              {statusIcon}
-            </span>
-            <div className='min-w-0 flex-1'>
-              <div className='truncate text-sm font-semibold leading-tight'>{statusTitle}</div>
-              {!online && <p className='mt-1 text-xs text-[var(--muted)]'>{t('downloads.offlineHint')}</p>}
+      {localMode ? (
+        <Card withBorder p='md' radius='md'>
+          <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
+            <div className='flex min-w-0 flex-1 items-center gap-3'>
+              <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]'>
+                <Database size={18} />
+              </span>
+              <div className='min-w-0 flex-1'>
+                <div className='truncate text-sm font-semibold leading-tight'>{t('downloads.localTitle')}</div>
+                <p className='mt-1 text-xs text-[var(--muted)]'>{t('downloads.localHint')}</p>
+              </div>
             </div>
+            <StorageMeter used={localUsedBytes} quota={usage?.quota ?? 0} className='sm:w-[260px] sm:shrink-0' />
           </div>
-          <StorageMeter used={usedBytes} quota={usage?.quota ?? 0} className='sm:w-[260px] sm:shrink-0' />
-        </div>
-        {syncError && (
-          <div className='mt-3 text-xs text-[var(--danger)]'>{t('downloads.syncError', { message: syncError })}</div>
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <Card withBorder p='md' radius='md'>
+          <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
+            <div className='flex min-w-0 flex-1 items-center gap-3'>
+              <span
+                className={cn(
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                  !online
+                    ? 'bg-[var(--warning-soft,rgba(217,119,6,0.14))] text-[var(--warning,#b45309)]'
+                    : 'bg-[var(--accent-soft)] text-[var(--accent)]',
+                )}
+              >
+                {statusIcon}
+              </span>
+              <div className='min-w-0 flex-1'>
+                <div className='truncate text-sm font-semibold leading-tight'>{statusTitle}</div>
+                {!online && <p className='mt-1 text-xs text-[var(--muted)]'>{t('downloads.offlineHint')}</p>}
+              </div>
+            </div>
+            <StorageMeter used={usedBytes} quota={usage?.quota ?? 0} className='sm:w-[260px] sm:shrink-0' />
+          </div>
+          {syncError && (
+            <div className='mt-3 text-xs text-[var(--danger)]'>{t('downloads.syncError', { message: syncError })}</div>
+          )}
+        </Card>
+      )}
 
       {!hasAny ? (
         <StateView
-          icon={<Download size={26} />}
-          title={t('downloads.empty')}
+          icon={localMode ? <Database size={26} /> : <Download size={26} />}
+          title={localMode ? t('downloads.localEmpty') : t('downloads.empty')}
           minHeight='calc(100dvh - 290px)'
           contained={false}
         />

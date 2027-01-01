@@ -44,7 +44,7 @@ function ReadPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const router = useRouter();
-  const { session, online } = useAuth();
+  const { session, localMode, online } = useAuth();
   const items = useItems();
   const downloadsMap = useDownloadsMap();
   const progressMap = useProgressMap();
@@ -330,7 +330,7 @@ function ReadPage() {
     return toc.findIndex((entry) => entry.label === loc.chapter);
   }, [toc, loc]);
 
-  if (!session) return <Navigate to='/sign-in' replace />;
+  if (!session && !localMode) return <Navigate to='/sign-in' replace />;
 
   if (!item) {
     return (

@@ -8,8 +8,9 @@ import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
 import { BookGridSkeleton, LibrarySkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
-import { cn, Select, TextInput } from '../components/ui/core';
-import { ChevronRight, Folder, Search, X } from '../components/ui/icon/index';
+import { Button, cn, SegmentedControl, Select, TextInput } from '../components/ui/core';
+import { ChevronRight, Folder, Search, Upload, X } from '../components/ui/icon/index';
+import { UploadBooksModal } from '../components/upload-books-modal';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
 import type { FolderRow, ItemRow, ProgressRow } from '../lib/data/db';
@@ -27,11 +28,12 @@ const SORT_IDS: SortId[] = ['title', 'added', 'year', 'author', 'progress'];
 export const Route = createFileRoute('/_app/library')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { folder?: string; filter?: FilterId; sort?: SortId; view?: 'flat' } => ({
+  ): { folder?: string; filter?: FilterId; sort?: SortId; view?: 'flat'; source?: 'local' } => ({
     folder: typeof search.folder === 'string' && search.folder ? search.folder : undefined,
     filter: FILTER_IDS.includes(search.filter as FilterId) ? (search.filter as FilterId) : undefined,
     sort: SORT_IDS.includes(search.sort as SortId) ? (search.sort as SortId) : undefined,
     view: search.view === 'flat' ? 'flat' : undefined,
+    source: search.source === 'local' ? 'local' : undefined,
   }),
   component: LibraryPage,
   pendingComponent: LibraryPagePending,
@@ -83,18 +85,44 @@ type GridRow =
 function LibraryPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { folder: folderParam, filter: filterParam, sort: sortParam, view: viewParam } = Route.useSearch();
-  const { online, syncing, initialized, refreshLibrary } = useAuth();
-  const items = useItems();
-  const folders = useFoldersList();
+  const {
+    folder: folderParam,
+    filter: filterParam,
+    sort: sortParam,
+    view: viewParam,
+    source: sourceParam,
+  } = Route.useSearch();
+  const { online, syncing, initialized, refreshLibrary, localMode } = useAuth();
+  const allItems = useItems();
+  const allFolders = useFoldersList();
   const progressMap = useProgressMap();
   const downloadsMap = useDownloadsMap();
   const { gridColumns, preserveFolders } = useSettingsStore();
+  const [sourceTab, setSourceTab] = useState<'jellyfin' | 'local'>(() =>
+    sourceParam === 'local' || localMode ? 'local' : 'jellyfin',
+  );
+  useEffect(() => {
+    if (sourceParam === 'local') setSourceTab('local');
+  }, [sourceParam]);
+  const items = useMemo(
+    () => allItems.filter((item) => (sourceTab === 'local' ? item.source === 'local' : item.source !== 'local')),
+    [allItems, sourceTab],
+  );
+  const folders = useMemo(
+    () =>
+      allFolders.filter((folder) => (sourceTab === 'local' ? folder.source === 'local' : folder.source !== 'local')),
+    [allFolders, sourceTab],
+  );
+  const hasLocal = useMemo(
+    () => allItems.some((item) => item.source === 'local') || allFolders.some((folder) => folder.source === 'local'),
+    [allItems, allFolders],
+  );
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterId>(filterParam ?? 'all');
   const [sort, setSort] = useState<SortId>(sortParam ?? 'title');
   const [group, setGroup] = useState<GroupId>('none');
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   useEffect(() => {
     if (filterParam) setFilter(filterParam);
@@ -353,7 +381,10 @@ function LibraryPage() {
   const openFolder = (folderId: string | null) => {
     setQuery('');
     setFilter('all');
-    const search = folderId && folderId !== singleLibrary?.id ? { folder: folderId } : {};
+    const search = {
+      ...(folderId && folderId !== singleLibrary?.id ? { folder: folderId } : {}),
+      ...(sourceTab === 'local' ? { source: 'local' as const } : {}),
+    };
     void navigate({ to: '/library', search });
     window.scrollTo({ top: 0 });
   };
@@ -366,7 +397,11 @@ function LibraryPage() {
 
   const totalBooks = filteredBooks.length;
   const emptyTitle =
-    flatMode || searching || filterActive || breadcrumbs.length > 0 ? t('library.empty') : t('library.emptyServer');
+    sourceTab === 'local' && !flatMode && !searching && !filterActive && breadcrumbs.length === 0
+      ? t('library.emptyLocal')
+      : flatMode || searching || filterActive || breadcrumbs.length > 0
+        ? t('library.empty')
+        : t('library.emptyServer');
 
   return (
     <div className='flex flex-col gap-4'>
@@ -382,8 +417,40 @@ function LibraryPage() {
             </span>
           </div>
         }
-        actions={<RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />}
+        actions={
+          <>
+            <Button
+              variant='default'
+              onClick={() => setUploadOpen(true)}
+              aria-label={t('upload.button')}
+              title={t('upload.button')}
+              className='px-2.5 sm:px-3'
+            >
+              <Upload size={16} />
+              <span className='hidden sm:inline'>{t('upload.button')}</span>
+            </Button>
+            {!localMode && (
+              <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
+            )}
+          </>
+        }
       />
+
+      {hasLocal && (
+        <div className='max-w-[360px]'>
+          <SegmentedControl
+            data={[
+              { value: 'local', label: t('library.tabLocal') },
+              { value: 'jellyfin', label: t('library.tabJellyfin') },
+            ]}
+            value={sourceTab}
+            onChange={(next: 'local' | 'jellyfin') => {
+              setSourceTab(next);
+              void navigate({ to: '/library', search: next === 'local' ? { source: 'local' } : {} });
+            }}
+          />
+        </div>
+      )}
 
       {preserveFolders && !forceFlat && !searching && breadcrumbs.length > 0 && (
         <nav aria-label='Breadcrumbs' className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
@@ -413,7 +480,7 @@ function LibraryPage() {
         </nav>
       )}
 
-      {!online && (
+      {!online && !localMode && sourceTab !== 'local' && (
         <p className='rounded-xl bg-[var(--default)] px-3 py-2 text-sm text-[var(--muted)]'>
           {t('library.offlineHint')}
         </p>
@@ -562,6 +629,18 @@ function LibraryPage() {
           </div>
         )}
       </div>
+
+      <UploadBooksModal
+        opened={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        defaultFolderId={sourceTab === 'local' && currentFolder?.source === 'local' ? currentFolder.id : null}
+        onUploaded={() => {
+          if (sourceTab !== 'local') {
+            setSourceTab('local');
+            void navigate({ to: '/library', search: { source: 'local' } });
+          }
+        }}
+      />
     </div>
   );
 }

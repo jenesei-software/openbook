@@ -6,7 +6,8 @@ import { cn, Loader } from './ui/core';
 import { CloudUpload, Database, Download } from './ui/icon/index';
 
 interface BookCoverProps {
-  item: Pick<ItemRow, 'id' | 'name' | 'imageTag' | 'format'> & Partial<Pick<ItemRow, 'overview' | 'language'>>;
+  item: Pick<ItemRow, 'id' | 'name' | 'imageTag' | 'format'> &
+    Partial<Pick<ItemRow, 'overview' | 'language' | 'localCoverFile' | 'source'>>;
   width?: number;
   className?: string;
   badge?: 'onDevice' | 'outdated' | 'downloading' | 'cached' | 'caching' | null;

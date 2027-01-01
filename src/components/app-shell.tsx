@@ -93,7 +93,7 @@ export function OnlineBadge({ compact = false }: { compact?: boolean }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { session, signOut } = useAuth();
+  const { session, localMode, signOut } = useAuth();
   const { appearance, updateAppearance } = useSettingsStore();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const section = mobileSection(pathname);
@@ -116,6 +116,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   const confirmSignOut = () => {
+    if (localMode && !session) {
+      modals.openConfirmModal({
+        title: t('settings.localExitTitle'),
+        children: <p className='text-sm text-[var(--muted)]'>{t('settings.localExitBody')}</p>,
+        labels: { confirm: t('settings.localExit'), cancel: t('common.cancel') },
+        confirmProps: { color: 'red' },
+        onConfirm: () => {
+          void signOut();
+        },
+      });
+      return;
+    }
     modals.openConfirmModal({
       title: t('settings.disconnectConfirmTitle'),
       children: <p className='text-sm text-[var(--muted)]'>{t('settings.disconnectConfirmBody')}</p>,
@@ -140,12 +152,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       icon: <Library strokeWidth={2.2} />,
       href: '/library',
     },
-    {
-      value: 'downloads',
-      label: <span className='sr-only'>{t('nav.downloads')}</span>,
-      icon: <Download strokeWidth={2.2} />,
-      href: '/downloads',
-    },
+    ...(!localMode
+      ? [
+          {
+            value: 'downloads',
+            label: <span className='sr-only'>{t('nav.downloads')}</span>,
+            icon: <Download strokeWidth={2.2} />,
+            href: '/downloads',
+          },
+        ]
+      : []),
     {
       value: 'settings',
       label: <span className='sr-only'>{t('nav.settings')}</span>,
@@ -171,7 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
 
         <nav className='mt-4 flex flex-1 flex-col gap-1'>
-          {SIDEBAR_NAV.map((item) => {
+          {SIDEBAR_NAV.filter((item) => !(localMode && item.to === '/downloads')).map((item) => {
             const active = isActivePath(pathname, item.to);
             const Icon = item.icon;
             return (
@@ -193,10 +209,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className='flex flex-col gap-2 border-t border-[var(--separator)] pt-3'>
-          <OnlineBadge />
+          {!localMode && <OnlineBadge />}
           <div className='min-w-0 px-1'>
-            <div className='truncate text-sm font-semibold'>{session?.userName}</div>
-            <div className='truncate text-xs text-[var(--muted)]'>{session?.serverName || session?.serverUrl}</div>
+            <div className='truncate text-sm font-semibold'>
+              {session?.userName || (localMode ? t('nav.localLibrary') : '')}
+            </div>
+            <div className='truncate text-xs text-[var(--muted)]'>
+              {session ? session.serverName || session.serverUrl : localMode ? t('auth.localHint') : ''}
+            </div>
           </div>
           <div className='flex items-center gap-1'>
             <ActionIcon
@@ -209,8 +229,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </ActionIcon>
             <ActionIcon
               variant='default'
-              aria-label={t('nav.signOut')}
-              title={t('nav.signOut')}
+              aria-label={localMode && !session ? t('settings.localExit') : t('nav.signOut')}
+              title={localMode && !session ? t('settings.localExit') : t('nav.signOut')}
               onClick={confirmSignOut}
             >
               <LogOut size={18} />

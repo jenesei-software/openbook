@@ -22,6 +22,7 @@ import { useAuth } from '../lib/app/auth';
 import { probeBookFileInfo } from '../lib/data/book-source';
 import type { AnnotationRow } from '../lib/data/db';
 import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/data/downloads';
+import { deleteLocalBook, saveLocalBookToDevice } from '../lib/data/local-library';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap, useQueueList } from '../lib/data/queries';
 import { sanitizeOverview } from '../lib/data/sanitize';
 import {
@@ -81,6 +82,7 @@ function BookPage() {
   };
 
   const item = items.find((row) => row.id === bookId);
+  const isLocal = item?.source === 'local';
   const cacheState = useBookCacheState(item);
   const progress = progressMap.get(bookId);
   const download = downloadsMap.get(bookId);
@@ -91,14 +93,14 @@ function BookPage() {
   const pending = queue.filter((row) => row.itemId === bookId).length;
 
   useEffect(() => {
-    if (!session || !online) return;
+    if (!session || !online || isLocal) return;
     void pullAnnotations(session, bookId);
-  }, [session?.token, online, bookId]);
+  }, [session?.token, online, bookId, isLocal]);
 
   // Some Jellyfin responses omit MediaSources (size/path); fetch the item details as a fallback.
   useEffect(() => {
     setProbedFile({ size: null, path: null });
-    if (!item) return;
+    if (!item || item.source === 'local') return;
     const downloadedBytes = download?.status === 'done' ? download.bytes || download.size || 0 : 0;
     if ((item.size > 0 || downloadedBytes > 0) && item.path) return;
     if (!session || !online) return;
@@ -145,7 +147,7 @@ function BookPage() {
   const status = deviceStatusOf(download, item);
   const finished = isFinished(percent);
   const showCacheState =
-    status !== 'available' && status !== 'outdated' && status !== 'downloading' && status !== 'queued';
+    !isLocal && status !== 'available' && status !== 'outdated' && status !== 'downloading' && status !== 'queued';
 
   const openReader = () => {
     void navigate({
@@ -182,7 +184,38 @@ function BookPage() {
     });
   };
 
+  const confirmDeleteLocal = () => {
+    modals.openConfirmModal({
+      title: t('book.deleteLocalConfirmTitle'),
+      children: <p className='text-sm text-[var(--muted)]'>{t('book.deleteLocalConfirmBody')}</p>,
+      labels: { confirm: t('book.deleteLocal'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: () => {
+        void (async () => {
+          await deleteLocalBook(item.id);
+          void navigate({ to: '/library' });
+        })();
+      },
+    });
+  };
+
   const handleSaveFile = async () => {
+    if (isLocal) {
+      setSavingFile(true);
+      try {
+        await saveLocalBookToDevice(item);
+        notifications.show({ title: t('book.localSavedFile'), color: 'green' });
+      } catch (error) {
+        notifications.show({
+          title: t('common.error'),
+          message: error instanceof Error ? error.message : String(error),
+          color: 'red',
+        });
+      } finally {
+        setSavingFile(false);
+      }
+      return;
+    }
     if (!session) return;
     if (!online) {
       notifications.show({ title: t('downloads.offline'), message: t('downloads.offlineHint'), color: 'orange' });
@@ -267,13 +300,15 @@ function BookPage() {
               item={item}
               width={480}
               badge={
-                status === 'available'
-                  ? 'onDevice'
-                  : status === 'outdated'
-                    ? 'outdated'
-                    : status === 'downloading' || status === 'queued'
-                      ? 'downloading'
-                      : null
+                isLocal
+                  ? null
+                  : status === 'available'
+                    ? 'onDevice'
+                    : status === 'outdated'
+                      ? 'outdated'
+                      : status === 'downloading' || status === 'queued'
+                        ? 'downloading'
+                        : null
               }
             />
           </div>
@@ -293,6 +328,12 @@ function BookPage() {
               >
                 {formatLabel}
               </span>
+              {isLocal && (
+                <span className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]'>
+                  <BookOpen size={13} />
+                  {t('book.local')}
+                </span>
+              )}
               {language && (
                 <span className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
                   {t('book.language')}: {languageLabel(language, locale)}
@@ -350,7 +391,7 @@ function BookPage() {
                   {t('book.pendingSync')}
                 </span>
               )}
-              {!pending && online && (
+              {!isLocal && !pending && online && session && (
                 <span className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
                   <CircleCheck size={13} />
                   {t('downloads.synced')}
@@ -388,7 +429,12 @@ function BookPage() {
                 {percent > 0.005 && !finished ? t('book.continue') : t('book.read')}
               </Button>
 
-              {status === 'downloading' || status === 'queued' ? (
+              {isLocal ? (
+                <Button variant='light' color='red' onClick={confirmDeleteLocal}>
+                  <Trash2 size={16} />
+                  {t('book.deleteLocal')}
+                </Button>
+              ) : status === 'downloading' || status === 'queued' ? (
                 <Button variant='default' onClick={() => cancelDownload(item.id)}>
                   <Loader size={16} color='current' />
                   {downloadLabel}
@@ -400,14 +446,20 @@ function BookPage() {
                 </Button>
               ) : null}
 
-              {status === 'available' || status === 'outdated' ? (
-                <Button variant='light' color='red' onClick={confirmRemove}>
-                  <Trash2 size={16} />
-                  {t('book.deleteDownload')}
-                </Button>
-              ) : null}
+              {!isLocal &&
+                (status === 'available' || status === 'outdated' ? (
+                  <Button variant='light' color='red' onClick={confirmRemove}>
+                    <Trash2 size={16} />
+                    {t('book.deleteDownload')}
+                  </Button>
+                ) : null)}
 
-              <Button variant='default' loading={savingFile} disabled={!online} onClick={() => void handleSaveFile()}>
+              <Button
+                variant='default'
+                loading={savingFile}
+                disabled={!isLocal && !online}
+                onClick={() => void handleSaveFile()}
+              >
                 <Download size={16} />
                 {t('book.saveFile')}
               </Button>

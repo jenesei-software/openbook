@@ -1,18 +1,39 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearBookSourceCache } from '../data/book-source';
-import { getDb, wipeLocalData } from '../data/db';
+import { getDb, wipeJellyfinData } from '../data/db';
 import { checkDownloadsIntegrity } from '../data/downloads';
 import { deleteBookFile, listBookFiles } from '../data/opfs';
 import { flushQueue, lastLibrarySync, syncLibrary } from '../data/sync';
 import * as jf from '../jellyfin/client';
 
+const LOCAL_MODE_KEY = 'openbook_local_mode';
+
+function readLocalMode(): boolean {
+  try {
+    return window.localStorage.getItem(LOCAL_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeLocalMode(value: boolean): void {
+  try {
+    if (value) window.localStorage.setItem(LOCAL_MODE_KEY, '1');
+    else window.localStorage.removeItem(LOCAL_MODE_KEY);
+  } catch {
+    // Storage can be unavailable in private modes.
+  }
+}
+
 interface AuthContextValue {
   session: jf.Session | null;
+  localMode: boolean;
   online: boolean;
   syncing: boolean;
   initialized: boolean;
   syncError: string | null;
   lastSyncAt: number;
+  enterLocalMode: () => void;
   signInWithPassword: (serverInput: string, username: string, password: string) => Promise<void>;
   quickConnectStart: (serverInput: string) => Promise<{ serverUrl: string; secret: string; code: string }>;
   quickConnectPoll: (serverUrl: string, secret: string) => Promise<'waiting' | 'authenticated' | 'expired'>;
@@ -39,6 +60,7 @@ function useOnlineState(): boolean {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<jf.Session | null>(() => jf.readSession());
+  const [localMode, setLocalMode] = useState<boolean>(() => readLocalMode());
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const online = useOnlineState();
@@ -68,7 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const deviceId = jf.createDeviceId();
     const next = await jf.signInWithPassword(serverUrl, deviceId, username.trim(), password);
     jf.writeSession(next);
+    writeLocalMode(false);
+    setLocalMode(false);
     setSession(next);
+  }, []);
+
+  const enterLocalMode = useCallback(() => {
+    writeLocalMode(true);
+    setLocalMode(true);
+    setInitialized(true);
+    setSyncing(false);
+    setSyncError(null);
   }, []);
 
   const quickConnectStart = useCallback(async (serverInput: string) => {
@@ -87,6 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!state.Authenticated) return 'waiting';
     const next = await jf.authenticateWithQuickConnect(serverUrl, deviceId, secret);
     jf.writeSession(next);
+    writeLocalMode(false);
+    setLocalMode(false);
     setSession(next);
     return 'authenticated';
   }, []);
@@ -99,18 +133,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // Best-effort server-side logout.
       }
+      jf.writeSession(null);
+      clearBookSourceCache();
+      const db = getDb();
+      await wipeJellyfinData(db);
+      const files = await listBookFiles();
+      for (const name of files.keys()) await deleteBookFile(name);
+      setSession(null);
+      setInitialized(false);
+      setSyncError(null);
+      setLastSyncAt(0);
+      return;
     }
-    jf.writeSession(null);
-    clearBookSourceCache();
-    const db = getDb();
-    await wipeLocalData(db);
-    const files = await listBookFiles();
-    for (const name of files.keys()) await deleteBookFile(name);
-    setSession(null);
+    writeLocalMode(false);
+    setLocalMode(false);
     setInitialized(false);
     setSyncError(null);
-    setLastSyncAt(0);
   }, []);
+
+  useEffect(() => {
+    if (!session && localMode) {
+      setInitialized(true);
+      setSyncing(false);
+      setSyncError(null);
+    }
+  }, [session, localMode]);
 
   // Sync + queue processor lifecycle.
   useEffect(() => {
@@ -176,11 +223,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
+      localMode,
       online,
       syncing,
       initialized,
       syncError,
       lastSyncAt,
+      enterLocalMode,
       signInWithPassword,
       quickConnectStart,
       quickConnectPoll,
@@ -189,11 +238,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       session,
+      localMode,
       online,
       syncing,
       initialized,
       syncError,
       lastSyncAt,
+      enterLocalMode,
       signInWithPassword,
       quickConnectStart,
       quickConnectPoll,

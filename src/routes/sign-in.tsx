@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate } from '@tanstack/react-router';
+import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -23,7 +23,8 @@ export const Route = createFileRoute('/sign-in')({
 
 function SignInPage() {
   const { t, locale, setLocale } = useI18n();
-  const { session, signInWithPassword, quickConnectStart, quickConnectPoll } = useAuth();
+  const navigate = useNavigate();
+  const { session, enterLocalMode, signInWithPassword, quickConnectStart, quickConnectPoll } = useAuth();
   const [mode, setMode] = useState<'password' | 'quick'>('password');
   const [server, setServer] = useState('');
   const [username, setUsername] = useState('');
@@ -198,6 +199,20 @@ function SignInPage() {
                   </Button>
                 </Stack>
               )}
+
+              <div className='flex flex-col gap-2 border-t border-[var(--separator)] pt-3'>
+                <Button
+                  variant='default'
+                  fullWidth
+                  onClick={() => {
+                    enterLocalMode();
+                    void navigate({ to: '/' });
+                  }}
+                >
+                  {t('auth.local')}
+                </Button>
+                <span className='text-center text-xs text-[var(--muted)]'>{t('auth.localHint')}</span>
+              </div>
 
               <div className='flex items-center justify-between gap-2 border-t border-[var(--separator)] pt-3'>
                 <span className='text-xs text-[var(--muted)]'>{t('auth.language')}</span>

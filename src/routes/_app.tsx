@@ -8,8 +8,8 @@ export const Route = createFileRoute('/_app')({
 });
 
 function AppLayout() {
-  const { session } = useAuth();
-  if (!session) return <Navigate to='/sign-in' replace />;
+  const { session, localMode } = useAuth();
+  if (!session && !localMode) return <Navigate to='/sign-in' replace />;
   return (
     <AppShell>
       <PageTransition>

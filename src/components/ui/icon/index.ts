@@ -57,6 +57,7 @@ export {
   Sun,
   Trash2,
   Type,
+  Upload,
   User,
   Wifi,
   WifiOff,

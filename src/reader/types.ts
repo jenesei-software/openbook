@@ -52,6 +52,7 @@ export interface ReaderViewProps {
   initialLocation?: string | null;
   initialPercent?: number;
   annotations?: AnnotationRow[];
+  chromeVisible?: boolean;
   onReady?: () => void;
   onLocation: (location: ReaderLocation) => void;
   onToc: (items: TocItem[]) => void;

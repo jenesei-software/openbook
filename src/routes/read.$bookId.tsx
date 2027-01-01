@@ -470,6 +470,11 @@ function ReadPage() {
     if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.closest('button'))) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const relative = (event.clientX - rect.left) / Math.max(1, rect.width);
+    // Controls visible: a tap on the page only hides them. Hidden: edges turn pages, middle shows controls.
+    if (chrome) {
+      handleToggleChrome();
+      return;
+    }
     if (relative < 0.25) viewRef.current?.prev();
     else if (relative > 0.75) viewRef.current?.next();
     else handleToggleChrome();
@@ -580,6 +585,7 @@ function ReadPage() {
             onSearchResults={handleSearchResults}
             onError={handleViewError}
             onToggleChrome={handleToggleChrome}
+            chromeVisible={chrome}
           />
         )}
         {showReader && data && format === 'pdf' && (

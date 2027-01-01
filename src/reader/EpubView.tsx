@@ -106,6 +106,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
     onSearchResults,
     onError,
     onToggleChrome,
+    chromeVisible,
   },
   ref,
 ) {
@@ -119,8 +120,26 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
   settingsRef.current = settings;
   const themeRef = useRef(theme);
   themeRef.current = theme;
-  const callbacksRef = useRef({ onReady, onLocation, onToc, onSelection, onSearchResults, onError, onToggleChrome });
-  callbacksRef.current = { onReady, onLocation, onToc, onSelection, onSearchResults, onError, onToggleChrome };
+  const callbacksRef = useRef({
+    onReady,
+    onLocation,
+    onToc,
+    onSelection,
+    onSearchResults,
+    onError,
+    onToggleChrome,
+    chromeVisible,
+  });
+  callbacksRef.current = {
+    onReady,
+    onLocation,
+    onToc,
+    onSelection,
+    onSearchResults,
+    onError,
+    onToggleChrome,
+    chromeVisible,
+  };
   const searchTokenRef = useRef(-1);
   const renderedHighlightsRef = useRef<Map<string, string>>(new Map());
   const pendingLocationRef = useRef<any>(null);
@@ -230,14 +249,23 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
               }
               const rect = frame?.getBoundingClientRect();
               if (!rect || rect.width <= 0) return;
+              // While the reader controls are visible, any tap on the page just hides them.
+              if (callbacksRef.current.chromeVisible) {
+                callbacksRef.current.onToggleChrome?.();
+                return;
+              }
               const relative = (event.clientX - rect.left) / rect.width;
-              if (settingsRef.current.flow === 'paged' && relative < 0.28) {
+              if (settingsRef.current.flow !== 'paged') {
+                callbacksRef.current.onToggleChrome?.();
+                return;
+              }
+              if (relative < 0.28) {
                 try {
                   rendition.prev?.();
                 } catch {
                   // Ignore.
                 }
-              } else if (settingsRef.current.flow === 'paged' && relative > 0.72) {
+              } else if (relative > 0.72) {
                 try {
                   rendition.next?.();
                 } catch {

@@ -24,6 +24,7 @@ import { useAuth } from '../lib/auth';
 import type { AnnotationRow } from '../lib/db';
 import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';
+import { probeItemFileInfo } from '../lib/jellyfin/client';
 import { extensionFor } from '../lib/jellyfin/types';
 import { detectLanguage, languageLabel } from '../lib/language';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap, useQueueList } from '../lib/queries';
@@ -50,11 +51,6 @@ function BookPagePending() {
   return <BookDetailSkeleton />;
 }
 
-function shortVersion(etag: string): string {
-  if (!etag) return '—';
-  return etag.length > 18 ? `${etag.slice(0, 18)}…` : etag;
-}
-
 function BookPage() {
   const { bookId } = Route.useParams();
   const { t, locale } = useI18n();
@@ -66,6 +62,10 @@ function BookPage() {
   const annotations = useAnnotationList();
   const queue = useQueueList();
   const [savingFile, setSavingFile] = useState(false);
+  const [probedFile, setProbedFile] = useState<{ size: number | null; path: string | null }>({
+    size: null,
+    path: null,
+  });
 
   const item = items.find((row) => row.id === bookId);
   const progress = progressMap.get(bookId);
@@ -80,6 +80,28 @@ function BookPage() {
     if (!session || !online) return;
     void pullAnnotations(session, bookId);
   }, [session?.token, online, bookId]);
+
+  // Some Jellyfin responses omit MediaSources (size/path); fetch the item details as a fallback.
+  useEffect(() => {
+    setProbedFile({ size: null, path: null });
+    if (!item) return;
+    const downloadedBytes = download?.status === 'done' ? download.bytes || download.size || 0 : 0;
+    if ((item.size > 0 || downloadedBytes > 0) && item.path) return;
+    if (!session || !online) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    void probeItemFileInfo(session, item.id, controller.signal)
+      .then((info) => {
+        if (!cancelled) setProbedFile(info);
+      })
+      .catch(() => {
+        // Size/path remain optional metadata.
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [item?.id, item?.size, item?.path, download?.status, download?.bytes, download?.size, online, session?.token]);
 
   if (!item) {
     if (syncing || !initialized) {
@@ -186,20 +208,16 @@ function BookPage() {
 
   const overview = sanitizeOverview(item.overview);
   const language = detectLanguage({ name: item.name, overview: item.overview, language: item.language });
+  const formatLabel = extensionFor(item.format, item).toUpperCase();
+  const downloadedBytes = download?.status === 'done' ? download.bytes || download.size || 0 : 0;
+  const fileSize = item.size || probedFile.size || downloadedBytes;
+  const filePath = item.path || probedFile.path || '';
 
   const detailRows: Array<{ label: string; value: string }> = [
-    { label: t('book.format'), value: item.format.toUpperCase() },
-    { label: t('book.fileSize'), value: item.size ? formatBytes(item.size) : '—' },
+    { label: t('book.format'), value: formatLabel },
+    { label: t('book.fileSize'), value: fileSize > 0 ? formatBytes(fileSize) : '—' },
     { label: t('book.year'), value: item.year ? String(item.year) : '—' },
     { label: t('book.added'), value: item.dateCreated ? formatDateTime(Date.parse(item.dateCreated), locale) : '—' },
-    { label: t('book.serverVersion'), value: shortVersion(item.etag) },
-    {
-      label: t('book.localVersion'),
-      value:
-        download && download.status === 'done'
-          ? `${shortVersion(download.etag)} · ${formatBytes(download.bytes)}`
-          : '—',
-    },
   ];
 
   return (
@@ -238,6 +256,12 @@ function BookPage() {
             </div>
 
             <div className='flex flex-wrap gap-1.5 text-xs font-medium'>
+              <span
+                className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'
+                title={t('book.format')}
+              >
+                {formatLabel}
+              </span>
               {language && (
                 <span className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
                   {t('book.language')}: {languageLabel(language, locale)}
@@ -403,6 +427,14 @@ function BookPage() {
               <div className='flex items-start justify-between gap-4 py-2 last:pb-0'>
                 <dt className='text-[var(--muted)]'>{t('book.genres')}</dt>
                 <dd className='text-right font-medium'>{item.genres.join(', ')}</dd>
+              </div>
+            )}
+            {filePath && (
+              <div className='py-2 last:pb-0'>
+                <dt className='text-[var(--muted)]'>{t('book.path')}</dt>
+                <dd className='mt-1 break-all font-mono text-xs leading-relaxed text-[var(--foreground)]/90'>
+                  {filePath}
+                </dd>
               </div>
             )}
           </dl>

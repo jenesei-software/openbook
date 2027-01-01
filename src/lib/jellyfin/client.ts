@@ -330,6 +330,52 @@ export function getItem(session: Session, itemId: string, signal?: AbortSignal) 
   });
 }
 
+export function getItemDetails(session: Session, itemId: string, signal?: AbortSignal) {
+  return request<BaseItem>(session, `/Items/${itemId}`, {
+    query: { userId: session.userId },
+    signal,
+    timeoutMs: 12_000,
+  });
+}
+
+export function getItemPlaybackInfo(session: Session, itemId: string, signal?: AbortSignal) {
+  return request<{ MediaSources?: MediaSourceInfo[] }>(session, `/Items/${itemId}/PlaybackInfo`, {
+    query: { userId: session.userId },
+    signal,
+    timeoutMs: 12_000,
+  });
+}
+
+/** Library listings sometimes omit MediaSources; ask the item endpoints for size/path as a fallback. */
+export async function probeItemFileInfo(
+  session: Session,
+  itemId: string,
+  signal?: AbortSignal,
+): Promise<{ size: number | null; path: string | null }> {
+  let size: number | null = null;
+  let path: string | null = null;
+  const take = (source?: MediaSourceInfo, fallbackPath?: string) => {
+    if (source?.Size && Number.isFinite(source.Size) && source.Size > 0) size = source.Size;
+    const nextPath = source?.Path || fallbackPath;
+    if (!path && nextPath) path = nextPath;
+  };
+  try {
+    const details = await getItemDetails(session, itemId, signal);
+    take(primarySource(details), details.Path);
+  } catch {
+    // Fall through to playback info.
+  }
+  if ((size === null || !path) && !signal?.aborted) {
+    try {
+      const info = await getItemPlaybackInfo(session, itemId, signal);
+      take(info.MediaSources?.[0]);
+    } catch {
+      // Optional metadata only.
+    }
+  }
+  return { size, path };
+}
+
 export function getUserViews(session: Session, signal?: AbortSignal) {
   return request<ItemsResponse>(session, '/UserViews', { query: { userId: session.userId }, signal }).then(
     (response) => response.Items ?? [],

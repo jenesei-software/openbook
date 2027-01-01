@@ -8,7 +8,7 @@ import { HScroll } from '../components/HScroll';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
 import { StateView } from '../components/StateView';
-import { ChevronRight, Filter, Folder, Search, X } from '../components/ui/icon';
+import { ChevronRight, Folder, Search, X } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import type { FolderRow, ItemRow, ProgressRow } from '../lib/db';
 import { useI18n } from '../lib/i18n';
@@ -413,9 +413,6 @@ function LibraryPage() {
         </div>
 
         <HScroll ariaLabel={t('library.formatFilter')} className='gap-1.5 py-0.5'>
-          <span className='pointer-events-none flex items-center pr-1 text-[var(--muted)]'>
-            <Filter size={15} />
-          </span>
           {FILTERS.map((option) => {
             const active = filter === option.id;
             return (

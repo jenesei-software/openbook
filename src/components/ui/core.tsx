@@ -35,7 +35,7 @@ import {
 } from 'react';
 import { useMediaQuery } from './hooks';
 import { Check, ChevronDown, Eye, EyeOff, X } from './icon/index';
-import { SpinnerGlyph } from './spinners';
+import { SpinnerGlyph } from './spinner';
 
 export type AnyProps = Record<string, any>;
 

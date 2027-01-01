@@ -97,6 +97,12 @@ function BookPage() {
     void pullAnnotations(session, bookId);
   }, [session?.token, online, bookId, isLocal]);
 
+  // Warm the viewer route chunk before the user taps "Read" so the first open after a cold
+  // start does not flash the router's full-page pending loader.
+  useEffect(() => {
+    void router.preloadRoute({ to: '/read/$bookId', params: { bookId } }).catch(() => undefined);
+  }, [router, bookId]);
+
   // Some Jellyfin responses omit MediaSources (size/path); fetch the item details as a fallback.
   useEffect(() => {
     setProbedFile({ size: null, path: null });
@@ -149,7 +155,12 @@ function BookPage() {
   const showCacheState =
     !isLocal && status !== 'available' && status !== 'outdated' && status !== 'downloading' && status !== 'queued';
 
-  const openReader = () => {
+  const openReader = async () => {
+    try {
+      await router.preloadRoute({ to: '/read/$bookId', params: { bookId: item.id } });
+    } catch {
+      // Navigation will show the pending state if preloading failed.
+    }
     void navigate({
       to: '/read/$bookId',
       params: { bookId: item.id },

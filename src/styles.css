@@ -447,6 +447,8 @@ html[data-preset="tinted"][data-theme="dark"] {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* epub.js mount points */
@@ -505,6 +507,8 @@ html[data-preset="tinted"][data-theme="dark"] {
   align-items: center;
   gap: 8px;
   padding: calc(8px + env(safe-area-inset-top)) 10px 10px;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .ob-reader-bottom {
@@ -517,6 +521,8 @@ html[data-preset="tinted"][data-theme="dark"] {
   flex-direction: column;
   gap: 6px;
   padding: 18px 14px calc(12px + env(safe-area-inset-bottom));
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .ob-reader-btn {

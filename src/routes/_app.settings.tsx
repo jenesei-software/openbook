@@ -56,8 +56,8 @@ function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className='flex min-h-10 items-center justify-between gap-4 rounded-xl border border-[var(--separator)] px-3 py-2'>
-      <span className='min-w-0 text-sm font-medium'>{label}</span>
+    <div className='flex min-h-10 items-center justify-between gap-4 rounded-field border border-[var(--field-border,var(--border))] bg-field px-3 py-2 text-field-foreground shadow-sm transition-colors hover:border-[var(--field-border-hover,var(--border))]'>
+      <span className='min-w-0 text-base font-medium'>{label}</span>
       <Switch aria-label={label} checked={checked} onChange={onChange} />
     </div>
   );

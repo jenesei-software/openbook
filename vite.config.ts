@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginUpdateIcons } from '@jenesei-software/jenesei-plugin-vite';
@@ -8,6 +8,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const appDirectory = path.dirname(fileURLToPath(import.meta.url));
+const appVersion = (
+  JSON.parse(readFileSync(path.resolve(appDirectory, 'package.json'), 'utf8')) as { version: string }
+).version;
 const iconsDirectory = path.resolve(appDirectory, 'public/assets/icons');
 const publicDirectory = path.resolve(appDirectory, 'public');
 const appleTouchSize = 180;
@@ -28,6 +31,9 @@ function spaFallbackPlugin(): Plugin {
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   plugins: [
     tailwindcss(),
     tanstackRouter({

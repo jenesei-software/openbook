@@ -456,7 +456,9 @@ function SettingsPage() {
       <SectionCard title={t('settings.about')}>
         <div className='flex flex-col gap-2'>
           <p className='text-sm text-[var(--muted)]'>{t('settings.aboutHint')}</p>
-          <p className='text-xs text-[var(--muted)]'>OpenBook · {t('settings.version')} 1.0.0</p>
+          <p className='text-xs text-[var(--muted)]'>
+            OpenBook · {t('settings.version')} {__APP_VERSION__}
+          </p>
         </div>
       </SectionCard>
     </div>

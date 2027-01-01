@@ -2,8 +2,8 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    tags:
+      - 'v*.*.*'
 
 permissions:
   contents: read
@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -26,6 +28,21 @@ jobs:
 
       - name: Enable pnpm
         run: corepack enable
+
+      - name: Verify version tag
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="${GITHUB_REF_NAME}"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match package.json version v$VERSION. Bump the version and push its tag."
+            exit 1
+          fi
+          LATEST=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1)
+          if [ "$LATEST" != "$TAG" ]; then
+            echo "::error::Tag $TAG is not the highest version tag ($LATEST). Pages only deploy on a version increase."
+            exit 1
+          fi
+          echo "Deploying OpenBook v$VERSION"
 
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile

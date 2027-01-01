@@ -4,6 +4,7 @@ import { modals } from '@ui/modals';
 import { notifications } from '@ui/notifications';
 import { useEffect, useMemo, useState } from 'react';
 import { BookCover } from '../components/BookCover';
+import { BookDetailSkeleton } from '../components/Skeleton';
 import { StateView } from '../components/StateView';
 import {
   AlertTriangle,
@@ -75,11 +76,7 @@ function BookPage() {
 
   if (!item) {
     if (syncing || !initialized) {
-      return (
-        <div>
-          <StateView loading icon={<BookOpen size={26} />} title={t('common.loading')} />
-        </div>
-      );
+      return <BookDetailSkeleton />;
     }
     return (
       <div className='flex flex-col gap-4'>

@@ -5,6 +5,7 @@ import { BookCard } from '../components/BookCard';
 import { HScroll } from '../components/HScroll';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
+import { HomeSkeleton } from '../components/Skeleton';
 import { StateView } from '../components/StateView';
 import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
@@ -95,7 +96,7 @@ function HomePage() {
             description={t('library.offlineHint')}
           />
         ) : syncing || !initialized ? (
-          <StateView loading icon={<BookOpen size={26} />} title={t('common.loading')} />
+          <HomeSkeleton />
         ) : (
           <StateView
             icon={<BookOpen size={26} />}

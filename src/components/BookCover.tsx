@@ -1,4 +1,5 @@
 import { cn } from '@ui/core';
+import { useEffect, useState } from 'react';
 import { useCover } from '../lib/covers';
 import type { ItemRow } from '../lib/db';
 import { CircleCheck, CloudUpload, LoaderCircle } from './ui/icon';
@@ -14,12 +15,29 @@ interface BookCoverProps {
 
 export function BookCover({ item, width = 320, className, badge, progress, favorite }: BookCoverProps) {
   const url = useCover(item, width);
+  const [loaded, setLoaded] = useState(false);
   const formatLabel = item.format === 'unknown' ? 'book' : item.format;
+
+  useEffect(() => {
+    setLoaded(false);
+  }, [url]);
 
   return (
     <div className={cn('ob-cover', className)}>
       {url ? (
-        <img src={url} alt={item.name} loading='lazy' decoding='async' draggable={false} />
+        <>
+          {!loaded && <div className='ob-skeleton absolute inset-0' aria-hidden='true' />}
+          <img
+            key={url}
+            src={url}
+            alt={item.name}
+            loading='lazy'
+            decoding='async'
+            draggable={false}
+            onLoad={() => setLoaded(true)}
+            className={cn('transition-opacity duration-300', loaded ? 'opacity-100' : 'opacity-0')}
+          />
+        </>
       ) : (
         <div className='ob-cover-fallback'>
           <span className='ob-cover-format'>{formatLabel}</span>

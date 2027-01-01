@@ -7,6 +7,7 @@ import { FolderCard } from '../components/FolderCard';
 import { HScroll } from '../components/HScroll';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
+import { BookGridSkeleton } from '../components/Skeleton';
 import { StateView } from '../components/StateView';
 import { ChevronRight, Folder, Search, X } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
@@ -70,7 +71,7 @@ function LibraryPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { folder: folderParam } = Route.useSearch();
-  const { online, syncing, refreshLibrary } = useAuth();
+  const { online, syncing, initialized, refreshLibrary } = useAuth();
   const items = useItems();
   const folders = useFoldersList();
   const progressMap = useProgressMap();
@@ -471,12 +472,16 @@ function LibraryPage() {
 
       <div ref={wrapperRef} className='w-full'>
         {rows.length === 0 ? (
-          <StateView
-            icon={!grouped && isRootView ? <Folder size={26} /> : <Search size={26} />}
-            title={emptyTitle}
-            minHeight='calc(100dvh - 290px)'
-            contained={false}
-          />
+          (syncing || !initialized) && items.length === 0 ? (
+            <BookGridSkeleton columns={columns} rows={2} />
+          ) : (
+            <StateView
+              icon={!grouped && isRootView ? <Folder size={26} /> : <Search size={26} />}
+              title={emptyTitle}
+              minHeight='calc(100dvh - 290px)'
+              contained={false}
+            />
+          )
         ) : (
           <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
             {rowVirtualizer.getVirtualItems().map((virtualRow) => {

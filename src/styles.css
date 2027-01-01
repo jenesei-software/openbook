@@ -675,3 +675,31 @@ html[data-preset="tinted"][data-theme="dark"] {
     animation: none;
   }
 }
+
+/* Skeletons */
+.ob-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--foreground) 8%, var(--background-secondary));
+}
+
+.ob-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 9%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: ob-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ob-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-skeleton::after {
+    animation: none;
+  }
+}

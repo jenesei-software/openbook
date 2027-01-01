@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth';
 import { getDb, wipeLocalData } from '../lib/db';
 import { useI18n } from '../lib/i18n';
 import { deleteBookFile, listBookFiles, requestPersistentStorage, storageEstimate } from '../lib/opfs';
+import { installHintKey, promptPwaInstall, usePwaInstallState } from '../lib/pwaInstall';
 import { useDownloadsList, useItems, useQueueList } from '../lib/queries';
 import {
   READER_FONT_STACKS,
@@ -85,6 +86,8 @@ function SettingsPage() {
     updateReaderDefaults,
   } = useSettingsStore();
   const { session, signOut, refreshLibrary, syncing, lastSyncAt, online, syncError } = useAuth();
+  const { canPrompt: canInstallPrompt, installed: appInstalled } = usePwaInstallState();
+  const installHint = t(installHintKey());
   const items = useItems();
   const downloads = useDownloadsList();
   const queue = useQueueList();
@@ -467,6 +470,23 @@ function SettingsPage() {
           <p className='text-xs text-[var(--muted)]'>
             OpenBook · {t('settings.version')} {__APP_VERSION__}
           </p>
+          <div className='mt-2 flex flex-col gap-2 rounded-xl bg-[var(--default)] p-3'>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <div className='min-w-0'>
+                <div className='flex items-center gap-1.5 text-sm font-semibold'>
+                  {appInstalled && <Check size={15} className='shrink-0 text-[var(--success)]' />}
+                  {appInstalled ? t('settings.installDone') : t('settings.installApp')}
+                </div>
+                {!appInstalled && <p className='mt-1 text-xs text-[var(--muted)]'>{installHint}</p>}
+              </div>
+              {!appInstalled && canInstallPrompt && (
+                <Button variant='default' onClick={() => void promptPwaInstall()}>
+                  <Download size={16} />
+                  {t('settings.installApp')}
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
       </SectionCard>
     </div>

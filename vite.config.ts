@@ -77,6 +77,12 @@ export default defineConfig({
         iconsPath: './assets/icons',
         maskableFromSize: 192,
         faviconInManifest: false,
+        extra: {
+          id: './',
+          lang: 'ru',
+          dir: 'ltr',
+          categories: ['books', 'education'],
+        },
       },
     }),
     spaFallbackPlugin(),

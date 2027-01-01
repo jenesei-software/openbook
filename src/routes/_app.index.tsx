@@ -16,7 +16,14 @@ import { isFinished, isReading, readPercent } from '../lib/status';
 
 export const Route = createFileRoute('/_app/')({
   component: HomePage,
+  pendingComponent: HomePagePending,
+  pendingMs: 0,
+  pendingMinMs: 0,
 });
+
+function HomePagePending() {
+  return <HomeSkeleton />;
+}
 
 function ShelfSection({
   title,

@@ -22,7 +22,14 @@ export const Route = createFileRoute('/_app/library')({
     folder: typeof search.folder === 'string' && search.folder ? search.folder : undefined,
   }),
   component: LibraryPage,
+  pendingComponent: LibraryPagePending,
+  pendingMs: 0,
+  pendingMinMs: 0,
 });
+
+function LibraryPagePending() {
+  return <BookGridSkeleton columns={4} rows={3} />;
+}
 
 type FilterId = 'all' | 'reading' | 'unread' | 'favorites' | 'finished' | 'onDevice' | 'outdated';
 type SortId = 'title' | 'added' | 'year' | 'author' | 'progress';

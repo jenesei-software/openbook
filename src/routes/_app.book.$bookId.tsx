@@ -41,7 +41,14 @@ import { pullAnnotations, removeAnnotation, resetProgressLocal, setFavoriteLocal
 
 export const Route = createFileRoute('/_app/book/$bookId')({
   component: BookPage,
+  pendingComponent: BookPagePending,
+  pendingMs: 0,
+  pendingMinMs: 0,
 });
+
+function BookPagePending() {
+  return <BookDetailSkeleton />;
+}
 
 function shortVersion(etag: string): string {
   if (!etag) return '—';

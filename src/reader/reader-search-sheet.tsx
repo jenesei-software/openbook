@@ -1,4 +1,5 @@
-import { Button, Loader } from '../components/ui/core';
+import { Button, Loader, TextInput } from '../components/ui/core';
+import { Search, X } from '../components/ui/icon/index';
 import { VirtualList } from '../components/virtual-list';
 import { useI18n } from '../lib/i18n/i18n';
 import { ReaderSheet } from './reader-sheet';
@@ -30,16 +31,30 @@ export function ReaderSearchSheet({
   const { t } = useI18n();
   return (
     <ReaderSheet open={open} title={t('reader.search')} onClose={onClose}>
-      <div className='flex gap-2'>
-        <input
-          type='search'
-          value={query}
+      <div className='flex items-center gap-2'>
+        <TextInput
+          aria-label={t('reader.search')}
           placeholder={t('reader.searchPlaceholder')}
-          onChange={(event) => onQueryChange(event.currentTarget.value)}
-          onKeyDown={(event) => {
+          value={query}
+          autoComplete='off'
+          enterKeyHint='search'
+          leftSection={<Search size={16} />}
+          rightSection={
+            query ? (
+              <button
+                type='button'
+                aria-label={t('common.clear')}
+                onClick={() => onQueryChange('')}
+                className='flex h-6 w-6 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--default)] hover:text-[var(--foreground)]'
+              >
+                <X size={14} />
+              </button>
+            ) : undefined
+          }
+          onChange={(event: any) => onQueryChange(event.currentTarget.value)}
+          onKeyDown={(event: any) => {
             if (event.key === 'Enter') onSearch();
           }}
-          className='h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--field-background)] px-3 text-base outline-none focus:border-[var(--accent)]'
         />
         <Button onClick={onSearch} loading={searching}>
           {t('common.search')}

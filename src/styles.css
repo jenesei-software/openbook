@@ -396,6 +396,8 @@ html[data-preset="tinted"][data-theme="dark"] {
 
 .ob-shelf-grid {
   grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
   grid-template-rows: repeat(3, auto);
   column-gap: 12px;
 }

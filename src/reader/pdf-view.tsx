@@ -62,6 +62,7 @@ export const PdfView = forwardRef<ReaderViewHandle, ReaderViewProps>(function Pd
   const [error, setError] = useState<string | null>(null);
   const pageRef = useRef(1);
   pageRef.current = page;
+  const readyRef = useRef(false);
   const searchTokenRef = useRef(-1);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -72,6 +73,7 @@ export const PdfView = forwardRef<ReaderViewHandle, ReaderViewProps>(function Pd
   useEffect(() => {
     let disposed = false;
     let doc: any = null;
+    readyRef.current = false;
     setError(null);
     setNumPages(0);
 
@@ -97,7 +99,6 @@ export const PdfView = forwardRef<ReaderViewHandle, ReaderViewProps>(function Pd
         else if ((initialPercent ?? 0) > 0.005) startPage = Math.round((initialPercent ?? 0) * count);
         startPage = Math.max(1, Math.min(count, startPage));
         setPage(startPage);
-        callbacksRef.current.onReady?.();
       } catch (err) {
         if (disposed) return;
         const message = err instanceof Error ? err.message : 'Could not open this PDF.';
@@ -173,9 +174,16 @@ export const PdfView = forwardRef<ReaderViewHandle, ReaderViewProps>(function Pd
         if (!context) return;
         renderTask = pdfPage.render({ canvasContext: context, viewport, canvas });
         await renderTask.promise;
+        if (cancelled) return;
+        if (!readyRef.current) {
+          readyRef.current = true;
+          callbacksRef.current.onReady?.();
+        }
       } catch (err: any) {
         if (cancelled || err?.name === 'RenderingCancelledException') return;
-        setError(err instanceof Error ? err.message : 'Could not render this page.');
+        const message = err instanceof Error ? err.message : 'Could not render this page.';
+        setError(message);
+        if (!readyRef.current) callbacksRef.current.onError?.(message);
       }
     })();
 

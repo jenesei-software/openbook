@@ -39,6 +39,7 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
   const loaderRef = useRef<(index: number) => Promise<Blob>>(async () => new Blob());
   const cacheRef = useRef<Map<number, string>>(new Map());
   const pendingRef = useRef<Set<number>>(new Set());
+  const readyReportedRef = useRef(false);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
@@ -61,6 +62,7 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
   // Open the archive and prepare a page loader.
   useEffect(() => {
     let disposed = false;
+    readyReportedRef.current = false;
     setLoading(true);
     setError(null);
     setTotal(0);
@@ -115,16 +117,21 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
         if (disposed) return;
         if (names.length === 0) throw new Error('This archive has no readable pages.');
         loaderRef.current = loader;
-        setTotal(names.length);
 
         let startPage = 1;
         const parsed = parseInt(String(initialLocation ?? ''), 10);
         if (Number.isFinite(parsed) && parsed > 0) startPage = parsed;
         else if ((initialPercent ?? 0) > 0.005) startPage = Math.round((initialPercent ?? 0) * names.length);
         startPage = Math.max(1, Math.min(names.length, startPage));
+
+        // Prepare the first page before revealing the viewer, so opening a comic
+        // shows the continuous loading screen once instead of a second loader.
+        const firstBlob = await loader(startPage - 1);
+        if (disposed) return;
+        cacheRef.current.set(startPage, URL.createObjectURL(firstBlob));
+        setTotal(names.length);
         setPage(startPage);
         setLoading(false);
-        callbacksRef.current.onReady?.();
       } catch (err) {
         if (disposed) return;
         const message = err instanceof Error ? err.message : 'Could not open this comic.';
@@ -307,7 +314,14 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
                 className='ob-comic-page'
                 draggable={false}
                 style={imageStyle()}
-                onLoad={() => setVersion((v) => v + 1)}
+                onLoad={() => {
+                  setVersion((v) => v + 1);
+                  if (!readyReportedRef.current) {
+                    readyReportedRef.current = true;
+                    callbacksRef.current.onReady?.();
+                  }
+                }}
+                onError={() => callbacksRef.current.onError?.('Could not display this comic page.')}
               />
             );
           })}

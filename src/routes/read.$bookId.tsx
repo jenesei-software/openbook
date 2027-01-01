@@ -584,9 +584,7 @@ function ReadPage() {
               {t('reader.loading')}
               {sourceLoading && sourceProgress !== null ? ` ${Math.round(sourceProgress * 100)}%` : ''}
             </span>
-            {sourceLoading && (
-              <span className='max-w-xs text-center text-xs opacity-60'>{t('reader.loadingBackground')}</span>
-            )}
+            <span className='max-w-xs text-center text-xs opacity-60'>{t('reader.loadingBackground')}</span>
           </div>
         )}
 

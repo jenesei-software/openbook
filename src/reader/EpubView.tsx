@@ -254,18 +254,35 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
               } catch {
                 // Selection not readable; continue with the tap.
               }
-              // Coordinates inside a sandboxed epub.js iframe are local to its viewport
-              // (window.frameElement is inaccessible there), so only the iframe width matters.
-              const width = Number(contents.window?.innerWidth) || 1;
               // While the reader controls are visible, any tap on the page just hides them.
               if (callbacksRef.current.chromeVisible) {
                 callbacksRef.current.onToggleChrome?.();
                 return;
               }
-              const relative = clientX / width;
               if (settingsRef.current.flow !== 'paged') {
                 callbacksRef.current.onToggleChrome?.();
                 return;
+              }
+              // epub.js sizes a paginated iframe to the width of the whole chapter (several
+              // columns), so iframe.innerWidth is not the visible page width, and clientX is
+              // local to the iframe rather than the screen. Map the tap back to the on-screen
+              // reading column using the iframe's actual position in the host container.
+              const host = containerRef.current;
+              let relative = 0.5;
+              if (host) {
+                const hostRect = host.getBoundingClientRect();
+                if (hostRect.width > 0) {
+                  let frameLeft = hostRect.left;
+                  try {
+                    const frame = Array.from(host.querySelectorAll('iframe')).find(
+                      (candidate) => candidate.contentWindow === contents.window,
+                    );
+                    if (frame) frameLeft = frame.getBoundingClientRect().left;
+                  } catch {
+                    // Fall back to the host's left edge.
+                  }
+                  relative = (frameLeft + clientX - hostRect.left) / hostRect.width;
+                }
               }
               if (relative < 0.28) {
                 try {
@@ -284,87 +301,11 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
               }
             };
 
-            // Use pointer events in the capture phase: epub.js' own touch handlers can swallow
-            // synthetic click events on mobile, so click alone is not reliable inside its iframes.
-            if ('PointerEvent' in contents.window) {
-              let down: { x: number; y: number; time: number; id: number } | null = null;
-              sink.addEventListener(
-                'pointerdown',
-                (event: PointerEvent) => {
-                  // Touch is handled by the touch listeners below; pointer events here are for mouse/pen only.
-                  if (event.pointerType === 'touch') return;
-                  if (event.isPrimary === false) return;
-                  if (event.pointerType === 'mouse' && event.button !== 0) return;
-                  down = { x: event.clientX, y: event.clientY, time: Date.now(), id: event.pointerId };
-                },
-                true,
-              );
-              sink.addEventListener(
-                'pointerup',
-                (event: PointerEvent) => {
-                  if (!down || event.pointerId !== down.id) {
-                    down = null;
-                    return;
-                  }
-                  const dx = Math.abs(event.clientX - down.x);
-                  const dy = Math.abs(event.clientY - down.y);
-                  const dt = Date.now() - down.time;
-                  down = null;
-                  if (dx > 10 || dy > 10 || dt > 600) return;
-                  handleTap(event.clientX, event.target);
-                },
-                true,
-              );
-              sink.addEventListener(
-                'pointercancel',
-                () => {
-                  down = null;
-                },
-                true,
-              );
-            } else {
-              sink.addEventListener('click', (event: MouseEvent) => handleTap(event.clientX, event.target), true);
-            }
-
-            // Touch is handled separately: iOS WebKit inside a sandboxed iframe may deliver only touch events.
-            let touchStart: { x: number; y: number; time: number } | null = null;
-            sink.addEventListener(
-              'touchstart',
-              (event: TouchEvent) => {
-                if (event.touches.length !== 1) {
-                  touchStart = null;
-                  return;
-                }
-                const t = event.touches[0];
-                touchStart = { x: t.clientX, y: t.clientY, time: Date.now() };
-              },
-              { capture: true, passive: true },
-            );
-            sink.addEventListener(
-              'touchend',
-              (event: TouchEvent) => {
-                if (!touchStart || event.changedTouches.length !== 1) {
-                  touchStart = null;
-                  return;
-                }
-                const t = event.changedTouches[0];
-                const dx = Math.abs(t.clientX - touchStart.x);
-                const dy = Math.abs(t.clientY - touchStart.y);
-                const dt = Date.now() - touchStart.time;
-                const target = event.target;
-                touchStart = null;
-                if (dx > 12 || dy > 12 || dt > 600) return;
-                handleTap(t.clientX, target);
-              },
-              { capture: true, passive: true },
-            );
-            sink.addEventListener(
-              'touchcancel',
-              () => {
-                touchStart = null;
-              },
-              { capture: true, passive: true },
-            );
+            // Handle the terminal click event in the capture phase. Toggling reader chrome on
+            // pointerup/touchend inserts the host-level chrome catcher before the browser
+            // dispatches the synthesized click, which then immediately hides the chrome again.
+            // A click has no such follow-up event and works for both mouse and touch taps.
+            sink.addEventListener('click', (event: MouseEvent) => handleTap(event.clientX, event.target), true);
           } catch {
             // Ignore listener failures in sandboxed frames.
           }

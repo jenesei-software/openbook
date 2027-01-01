@@ -82,6 +82,9 @@ function applyBodyMargin(contents: any, margin: number): void {
     // (gap/2), so a stylesheet rule alone cannot change the margins.
     body.style.setProperty('padding-left', `${margin}px`, 'important');
     body.style.setProperty('padding-right', `${margin}px`, 'important');
+    // Column width is (pageWidth - 2 * margin), so the gap must be 2 * margin for the
+    // next column to land exactly at the start of the next page with the same margin.
+    body.style.setProperty('column-gap', `${margin * 2}px`, 'important');
   } catch {
     // The content document can be detached mid-navigation.
   }

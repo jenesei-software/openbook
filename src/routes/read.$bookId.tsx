@@ -301,6 +301,15 @@ function ReadPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const previous = meta?.getAttribute('content') ?? '#F7F3EC';
+    if (meta) meta.setAttribute('content', theme.bg);
+    return () => {
+      if (meta) meta.setAttribute('content', previous);
+    };
+  }, [theme.bg]);
+
   const activeTocIndex = useMemo(() => {
     if (!loc || toc.length === 0) return -1;
     const exact = toc.findIndex(
@@ -607,7 +616,14 @@ function ReadPage() {
 
       {chrome && showReader && (
         <>
-          <div className='ob-reader-top' data-no-tap>
+          <div
+            className='ob-reader-top'
+            data-no-tap
+            style={{
+              background: `linear-gradient(to bottom, ${theme.bg} 0%, ${theme.bg} 72%, transparent 100%)`,
+              color: theme.fg,
+            }}
+          >
             <button type='button' className='ob-reader-btn' aria-label={t('reader.close')} onClick={closeReader}>
               <ArrowLeft size={22} />
             </button>
@@ -652,7 +668,14 @@ function ReadPage() {
             </button>
           </div>
 
-          <div className='ob-reader-bottom' data-no-tap>
+          <div
+            className='ob-reader-bottom'
+            data-no-tap
+            style={{
+              background: `linear-gradient(to top, ${theme.bg} 0%, ${theme.bg} 72%, transparent 100%)`,
+              color: theme.fg,
+            }}
+          >
             <div className='flex items-center gap-2'>
               <button
                 type='button'
@@ -669,7 +692,8 @@ function ReadPage() {
                 value={sliderValue}
                 aria-label={t('reader.jump')}
                 onChange={(event) => viewRef.current?.goToPercent(Number(event.currentTarget.value) / 1000)}
-                className='h-1.5 flex-1 cursor-pointer accent-white'
+                className='h-1.5 flex-1 cursor-pointer'
+                style={{ accentColor: theme.accent }}
               />
               <button
                 type='button'

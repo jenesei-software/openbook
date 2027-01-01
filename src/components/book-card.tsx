@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { DownloadRow, ItemRow, ProgressRow } from '../lib/data/db';
 import { deviceStatusOf, readPercent } from '../lib/data/status';
+import { useBookCacheState } from '../lib/data/use-book-cache';
 import { BookCover } from './book-cover';
 import { cn } from './ui/core';
 
@@ -13,6 +14,7 @@ interface BookCardProps {
 
 export function BookCard({ item, progress, download, className }: BookCardProps) {
   const status = deviceStatusOf(download, item);
+  const cache = useBookCacheState(item);
   const percent = readPercent(progress, item);
   const badge =
     status === 'available'
@@ -21,7 +23,11 @@ export function BookCard({ item, progress, download, className }: BookCardProps)
         ? 'outdated'
         : status === 'downloading' || status === 'queued'
           ? 'downloading'
-          : null;
+          : cache.status === 'loading'
+            ? 'caching'
+            : cache.status === 'cached'
+              ? 'cached'
+              : null;
 
   return (
     <Link

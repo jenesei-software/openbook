@@ -376,6 +376,10 @@ html[data-preset="tinted"][data-theme="dark"] {
   background: rgb(217 119 6 / 0.95);
 }
 
+.ob-cover-badge--cached {
+  background: var(--accent);
+}
+
 .ob-cover-badge--progress {
   right: 8px;
   bottom: auto;

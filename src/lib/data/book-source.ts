@@ -100,6 +100,18 @@ export function clearBookSourceCache(): void {
   notifyCache();
 }
 
+/** Drops one book from the session cache (and cancels its background load if needed). */
+export function removeBookFromCache(item: Pick<ItemRow, 'id' | 'etag'>): void {
+  const key = cacheKey(item);
+  const running = inflight.get(key);
+  if (running) {
+    running.controller.abort();
+    inflight.delete(key);
+  }
+  memoryCache.delete(key);
+  notifyCache();
+}
+
 /** Opens a book once for the whole app: local OPFS copy first, then an in-memory LRU, then Jellyfin. */
 export async function loadBookBytes(
   options: LoadBookBytesOptions,

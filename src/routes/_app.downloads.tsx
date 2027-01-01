@@ -11,12 +11,14 @@ import { modals } from '../components/ui/modals';
 import { notifications } from '../components/ui/notifications';
 import { VirtualList } from '../components/virtual-list';
 import { useAuth } from '../lib/app/auth';
+import { removeBookFromCache } from '../lib/data/book-source';
 import type { DownloadRow, ItemRow, QueueRow } from '../lib/data/db';
 import { cancelDownload, deleteDownload, startDownload } from '../lib/data/downloads';
 import { storageEstimate } from '../lib/data/opfs';
 import { useDownloadsList, useItems, useQueueList } from '../lib/data/queries';
 import { deviceStatusOf, formatBytes } from '../lib/data/status';
 import { flushQueue } from '../lib/data/sync';
+import { useBookCacheStates } from '../lib/data/use-book-cache';
 import { useI18n } from '../lib/i18n/i18n';
 
 export const Route = createFileRoute('/_app/downloads')({
@@ -34,7 +36,8 @@ function queueLabel(row: QueueRow, t: ReturnType<typeof useI18n>['t']): string {
 
 type GridEntry =
   | { kind: 'download'; row: DownloadRow; item: ItemRow; outdated: boolean }
-  | { kind: 'issue'; row: DownloadRow; item: ItemRow | undefined };
+  | { kind: 'issue'; row: DownloadRow; item: ItemRow | undefined }
+  | { kind: 'cache'; item: ItemRow };
 
 type GridRow =
   { type: 'header'; key: string; title: string; count: number } | { type: 'items'; key: string; entries: GridEntry[] };
@@ -49,6 +52,7 @@ function DownloadsPage() {
   const downloads = useDownloadsList();
   const items = useItems();
   const queue = useQueueList();
+  const cacheStates = useBookCacheStates(items);
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [syncingNow, setSyncingNow] = useState(false);
 
@@ -79,6 +83,26 @@ function DownloadsPage() {
     }
     return { outdated: outdatedRows, onDevice: onDeviceRows, active: activeRows, issues: issueRows };
   }, [downloads, itemsById]);
+
+  const cacheLoading = useMemo(() => {
+    const activeIds = new Set(active.map((row) => row.itemId));
+    const out: Array<{ item: ItemRow; progress: number | null }> = [];
+    for (const item of items) {
+      const state = cacheStates.get(item.id);
+      if (state?.status === 'loading' && !activeIds.has(item.id)) {
+        out.push({ item, progress: state.progress });
+      }
+    }
+    return out;
+  }, [items, cacheStates, active]);
+
+  const cacheBooks = useMemo(() => {
+    const blocked = new Set<string>();
+    for (const entry of onDevice) blocked.add(entry.item.id);
+    for (const entry of outdated) blocked.add(entry.item.id);
+    for (const row of active) blocked.add(row.itemId);
+    return items.filter((item) => cacheStates.get(item.id)?.status === 'cached' && !blocked.has(item.id));
+  }, [items, cacheStates, onDevice, outdated, active]);
 
   const syncNow = async () => {
     if (!session) return;
@@ -125,7 +149,7 @@ function DownloadsPage() {
   // Responsive grid of downloaded books.
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  const hasAny = downloads.length > 0 || active.length > 0;
+  const hasAny = downloads.length > 0 || active.length > 0 || cacheLoading.length > 0 || cacheBooks.length > 0;
   // Only our downloaded books count here; navigator.storage.estimate() reports the whole origin
   // (dev cache, other local apps, cover cache) and fluctuates wildly on mobile.
   const usedBytes = useMemo(
@@ -170,6 +194,12 @@ function DownloadsPage() {
         entries: issues.map((row) => ({ kind: 'issue', row, item: itemsById.get(row.itemId) })),
       });
     }
+    if (cacheBooks.length > 0) {
+      sections.push({
+        title: t('downloads.cacheTitle'),
+        entries: cacheBooks.map((item) => ({ kind: 'cache', item })),
+      });
+    }
     const out: GridRow[] = [];
     for (const section of sections) {
       if (section.title) {
@@ -189,7 +219,7 @@ function DownloadsPage() {
       }
     }
     return out;
-  }, [onDevice, outdated, issues, itemsById, columns, t]);
+  }, [onDevice, outdated, issues, cacheBooks, itemsById, columns, t]);
 
   const pending = queue.length;
   const statusIcon = !online ? (
@@ -252,7 +282,7 @@ function DownloadsPage() {
         />
       ) : (
         <>
-          {active.length > 0 && (
+          {(active.length > 0 || cacheLoading.length > 0) && (
             <Card withBorder p='md' radius='md'>
               <div className='flex flex-col divide-y divide-[var(--separator)]'>
                 {active.map((row) => {
@@ -285,6 +315,23 @@ function DownloadsPage() {
                     </div>
                   );
                 })}
+                {cacheLoading.map(({ item, progress }) => (
+                  <div key={`cache-${item.id}`} className='flex items-center gap-3 py-2.5 first:pt-0 last:pb-0'>
+                    <Link to='/book/$bookId' params={{ bookId: item.id }} className='w-9 shrink-0'>
+                      <BookCover item={item} width={90} className='ob-cover-thumb' />
+                    </Link>
+                    <div className='min-w-0 flex-1'>
+                      <div className='truncate text-sm font-semibold'>{item.name}</div>
+                      <div className='mt-1.5 flex items-center gap-2'>
+                        <Progress value={progress !== null ? Math.round(progress * 100) : 0} className='flex-1' />
+                        <span className='text-xs tabular-nums text-[var(--muted)]'>
+                          {t('downloads.cacheLabel')}
+                          {progress !== null ? ` ${Math.round(progress * 100)}%` : '…'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </Card>
           )}
@@ -314,7 +361,8 @@ function DownloadsPage() {
                 >
                   {(() => {
                     const reserveMeta = row.entries.some(
-                      (entry) => entry.kind === 'download' && itemMeta(entry.item).length > 0,
+                      (entry) =>
+                        (entry.kind === 'download' || entry.kind === 'cache') && itemMeta(entry.item).length > 0,
                     );
                     return row.entries.map((entry) =>
                       entry.kind === 'download' ? (
@@ -325,6 +373,13 @@ function DownloadsPage() {
                           online={online}
                           onUpdate={() => void startUpdate(entry.row)}
                           onRemove={() => confirmRemove(entry.row)}
+                          t={t}
+                        />
+                      ) : entry.kind === 'cache' ? (
+                        <CacheGridCard
+                          key={entry.item.id}
+                          item={entry.item}
+                          onRemove={() => removeBookFromCache(entry.item)}
                           t={t}
                         />
                       ) : (
@@ -440,6 +495,47 @@ function DownloadGridCard({
             <Trash2 size={15} className='shrink-0' />
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function CacheGridCard({
+  item,
+  onRemove,
+  t,
+}: {
+  item: ItemRow;
+  onRemove: () => void;
+  t: ReturnType<typeof useI18n>['t'];
+}) {
+  const meta = itemMeta(item);
+  return (
+    <div className='group flex min-w-0 flex-col gap-1.5'>
+      <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
+        <BookCover item={item} badge='cached' />
+      </Link>
+      <div className='min-w-0 px-0.5'>
+        <Link
+          to='/book/$bookId'
+          params={{ bookId: item.id }}
+          className='ob-clamp-2 text-sm font-semibold leading-snug hover:underline'
+        >
+          {item.name}
+        </Link>
+        {meta ? <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{meta}</div> : null}
+      </div>
+      <div className='flex items-center justify-between gap-1 px-0.5'>
+        <span className='min-w-0 truncate text-xs font-medium text-[var(--accent)]'>{t('status.cached')}</span>
+        <button
+          type='button'
+          aria-label={t('downloads.cacheRemove')}
+          title={t('downloads.cacheRemove')}
+          onClick={onRemove}
+          className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-sm transition hover:border-[var(--danger)] hover:text-[var(--danger)]'
+        >
+          <Trash2 size={15} className='shrink-0' />
+        </button>
       </div>
     </div>
   );

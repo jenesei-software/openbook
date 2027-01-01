@@ -175,6 +175,9 @@
   "downloads.outdatedHint": "На сервере более новая версия файла.",
   "downloads.update": "Обновить",
   "downloads.remove": "Удалить",
+  "downloads.cacheTitle": "Кэш",
+  "downloads.cacheLabel": "Кэш",
+  "downloads.cacheRemove": "Убрать из кэша",
 
   "reader.loading": "Открываем книгу…",
   "reader.loadingBackground": "Загрузка продолжится в фоне, если закрыть читалку.",
@@ -298,6 +301,8 @@
   "status.offline": "Нет сети",
   "status.syncError": "Ошибка синхронизации",
   "status.queued": "В очереди",
+  "status.cached": "В кэше",
+  "status.caching": "Загружается в кэш",
 
   "errors.generic": "Что-то пошло не так.",
   "errors.genericHint": "Перезагрузите страницу или попробуйте снова.",

@@ -3,13 +3,13 @@ import { useCover } from '../lib/data/covers';
 import type { ItemRow } from '../lib/data/db';
 import { useI18n } from '../lib/i18n/i18n';
 import { cn, Loader } from './ui/core';
-import { CloudUpload, Download } from './ui/icon/index';
+import { CloudUpload, Database, Download } from './ui/icon/index';
 
 interface BookCoverProps {
   item: Pick<ItemRow, 'id' | 'name' | 'imageTag' | 'format'> & Partial<Pick<ItemRow, 'overview' | 'language'>>;
   width?: number;
   className?: string;
-  badge?: 'onDevice' | 'outdated' | 'downloading' | null;
+  badge?: 'onDevice' | 'outdated' | 'downloading' | 'cached' | 'caching' | null;
   progress?: number;
   favorite?: boolean;
 }
@@ -59,6 +59,16 @@ export function BookCover({ item, width = 320, className, badge, progress, favor
       )}
       {badge === 'downloading' && (
         <span className='ob-cover-badge ob-cover-badge--progress'>
+          <Loader size={12} color='current' />
+        </span>
+      )}
+      {badge === 'cached' && (
+        <span className='ob-cover-badge ob-cover-badge--cached' title={t('status.cached')}>
+          <Database size={12} />
+        </span>
+      )}
+      {badge === 'caching' && (
+        <span className='ob-cover-badge ob-cover-badge--progress' title={t('status.caching')}>
           <Loader size={12} color='current' />
         </span>
       )}

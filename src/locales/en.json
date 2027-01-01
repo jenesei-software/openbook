@@ -175,6 +175,9 @@
   "downloads.outdatedHint": "The server has a newer file.",
   "downloads.update": "Update",
   "downloads.remove": "Remove",
+  "downloads.cacheTitle": "Cache",
+  "downloads.cacheLabel": "Cache",
+  "downloads.cacheRemove": "Remove from cache",
 
   "reader.loading": "Opening book…",
   "reader.loadingBackground": "Loading continues in the background if you close the reader.",
@@ -298,6 +301,8 @@
   "status.offline": "Offline",
   "status.syncError": "Sync error",
   "status.queued": "Queued",
+  "status.cached": "Cached",
+  "status.caching": "Caching",
 
   "errors.generic": "Something went wrong.",
   "errors.genericHint": "Reload the page or try again.",

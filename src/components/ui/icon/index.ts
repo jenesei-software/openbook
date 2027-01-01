@@ -20,6 +20,7 @@ export {
   Clock,
   CloudOff,
   CloudUpload,
+  Database,
   Download,
   Ellipsis,
   Eye,

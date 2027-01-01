@@ -481,7 +481,7 @@ function DownloadGridCard({
 }) {
   const { row, item, outdated } = entry;
   return (
-    <div className='group flex min-w-0 flex-col gap-1.5'>
+    <div className='group flex h-full min-w-0 flex-col gap-1.5'>
       <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
         <BookCover item={item} badge={outdated ? 'outdated' : null} />
       </Link>
@@ -493,13 +493,11 @@ function DownloadGridCard({
         >
           {item.name}
         </Link>
-        <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>
-          {item.authors[0] ?? ''}
-          {item.authors[0] && item.year ? ' ? ' : ''}
-          {item.year ?? ''}
+        <div className='mt-0.5 min-h-4 truncate text-xs text-[var(--muted)]'>
+          {[item.authors[0], item.year ? String(item.year) : ''].filter(Boolean).join(' · ')}
         </div>
       </div>
-      <div className='flex items-center justify-between gap-1 px-0.5'>
+      <div className='mt-auto flex items-center justify-between gap-1 px-0.5'>
         <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(row.bytes)}</span>
         <div className='flex shrink-0 items-center gap-0.5'>
           {outdated && (
@@ -545,7 +543,7 @@ function IssueGridCard({
 }) {
   const { row, item } = entry;
   return (
-    <div className='group flex min-w-0 flex-col gap-1.5'>
+    <div className='group flex h-full min-w-0 flex-col gap-1.5'>
       {item ? (
         <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
           <BookCover item={item} />
@@ -561,7 +559,7 @@ function IssueGridCard({
       <div className='min-w-0 px-0.5'>
         <div className='ob-clamp-2 text-sm font-semibold leading-snug'>{item?.name ?? row.fileName}</div>
       </div>
-      <div className='flex items-center justify-between gap-1 px-0.5'>
+      <div className='mt-auto flex items-center justify-between gap-1 px-0.5'>
         <span className='min-w-0 truncate text-xs text-[var(--danger)]'>
           {row.status === 'missing' ? t('status.missing') : (row.error ?? t('status.error'))}
         </span>

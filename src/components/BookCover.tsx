@@ -1,7 +1,6 @@
 import { cn } from '@ui/core';
 import { useCover } from '../lib/covers';
 import type { ItemRow } from '../lib/db';
-import { detectLanguage } from '../lib/language';
 import { CircleCheck, CloudUpload, LoaderCircle } from './ui/icon';
 
 interface BookCoverProps {
@@ -16,7 +15,6 @@ interface BookCoverProps {
 export function BookCover({ item, width = 320, className, badge, progress, favorite }: BookCoverProps) {
   const url = useCover(item, width);
   const formatLabel = item.format === 'unknown' ? 'book' : item.format;
-  const language = detectLanguage({ name: item.name, overview: item.overview, language: item.language });
 
   return (
     <div className={cn('ob-cover', className)}>
@@ -28,7 +26,6 @@ export function BookCover({ item, width = 320, className, badge, progress, favor
           <span className='ob-cover-title'>{item.name}</span>
         </div>
       )}
-      {language && <span className='ob-cover-lang'>{language.toUpperCase()}</span>}
 
       {badge === 'onDevice' && (
         <span className='ob-cover-badge' title='On device'>

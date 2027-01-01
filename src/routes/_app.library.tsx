@@ -475,6 +475,7 @@ function LibraryPage() {
             icon={!grouped && isRootView ? <Folder size={26} /> : <Search size={26} />}
             title={emptyTitle}
             minHeight='calc(100dvh - 290px)'
+            contained={false}
           />
         ) : (
           <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>

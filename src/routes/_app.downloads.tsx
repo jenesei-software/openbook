@@ -292,7 +292,7 @@ function DownloadsPage() {
               onClick={removeAll}
               aria-label={t('downloads.deleteAll')}
               title={t('downloads.deleteAll')}
-              className='shrink-0 px-2 sm:px-3'
+              className='h-9 w-9 shrink-0 px-0 sm:w-auto sm:px-3'
             >
               <Trash2 size={15} className='shrink-0' />
               <span className='hidden sm:inline'>{t('downloads.deleteAll')}</span>

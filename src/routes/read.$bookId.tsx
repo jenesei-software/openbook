@@ -197,6 +197,7 @@ function ReadPage() {
       setLoc(next);
       lastLocRef.current = next;
       setSelection(null);
+      viewRef.current?.clearSelection();
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = window.setTimeout(flushSave, 600);
     },
@@ -470,6 +471,7 @@ function ReadPage() {
   const openSheet = (next: 'toc' | 'appearance' | 'annotations' | 'search') => {
     setChrome(true);
     setSelection(null);
+    viewRef.current?.clearSelection();
     if (next === 'search') {
       setSearchResults([]);
       setSearchDone(false);
@@ -508,7 +510,17 @@ function ReadPage() {
   })();
 
   return (
-    <div className='ob-reader' style={{ background: theme.bg, color: theme.fg }}>
+    <div
+      className='ob-reader'
+      style={{ background: theme.bg, color: theme.fg }}
+      onPointerDown={(event) => {
+        if (!selection) return;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest('[data-ob-selection-toolbar]')) return;
+        viewRef.current?.clearSelection();
+        setSelection(null);
+      }}
+    >
       <div key={theme.bg} className='ob-status-tint' style={{ backgroundColor: theme.bg }} aria-hidden='true' />
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tap zones turn pages and toggle reader chrome */}
       <div className='ob-reader-stage' style={{ background: theme.bg }} onClick={handleStageClick}>
@@ -747,7 +759,10 @@ function ReadPage() {
       )}
 
       {selection && !sheet && !noteDraft && (
-        <div className='absolute bottom-[92px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-[#1c1c1e]/95 px-1.5 py-1.5 text-white shadow-xl'>
+        <div
+          data-ob-selection-toolbar
+          className='absolute bottom-[92px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-[#1c1c1e]/95 px-1.5 py-1.5 text-white shadow-xl'
+        >
           <button
             type='button'
             className='flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-white/10'

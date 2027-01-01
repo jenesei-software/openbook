@@ -321,6 +321,31 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
             const doc = contents.document as Document;
             // Window-level capture listeners are more reliable in sandboxed iframes on iOS Safari.
             const sink = contents.window ?? doc;
+            // epub.js only emits "selected" for a non-empty range, never when the selection
+            // collapses or is cleared. Watch the iframe selection so the action bar goes away.
+            const notifyIfSelectionEmpty = () => {
+              try {
+                const selection = contents.window?.getSelection?.();
+                if (!selection || selection.isCollapsed || !String(selection.toString()).trim()) {
+                  callbacksRef.current.onSelection?.(null);
+                }
+              } catch {
+                callbacksRef.current.onSelection?.(null);
+              }
+            };
+            let selectionTimer: number | undefined;
+            const onSelectionChange = () => {
+              if (selectionTimer) window.clearTimeout(selectionTimer);
+              selectionTimer = window.setTimeout(notifyIfSelectionEmpty, 180);
+            };
+            doc.addEventListener('selectionchange', onSelectionChange, { passive: true });
+            sink.addEventListener(
+              'pointerup',
+              () => {
+                window.setTimeout(notifyIfSelectionEmpty, 60);
+              },
+              { capture: true, passive: true },
+            );
             const handleTap = (clientX: number, target: EventTarget | null): boolean => {
               const element = target as HTMLElement | null;
               if (element?.closest?.('a')) return false;

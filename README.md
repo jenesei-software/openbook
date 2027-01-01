@@ -109,18 +109,18 @@ docker run --rm -p 8080:80 openbook
 ```text
 src/
   routes/            # TanStack Router: sign-in, _app.*, read.$bookId
-  components/        # AppShell, BookCover, BookCard, StateView, PageHeader
-  reader/            # EpubView, PdfView, ComicView, ReaderSheet, протокол
+  components/        # компоненты приложения (app-shell, book-card, skeleton, ...)
+    ui/              # базовая UI-обвязка поверх HeroUI, модалки, тосты, иконки
+  reader/            # epub/pdf/comic-view и UI читалки
   lib/
+    app/             # auth, settings, theme, chunk-reload
+    data/            # db, queries, sync, downloads, opfs, book-source, covers, status, sanitize
+    i18n/            # i18n, messages, language
     jellyfin/        # клиент и типы Jellyfin
-    db.ts            # коллекции TanStack DB
-    sync.ts          # синхронизация, очередь, аннотации
-    downloads.ts     # OPFS-загрузки, целостность, сохранение файла на диск
-    opfs.ts          # работа с OPFS и Storage API
-    auth.tsx         # сессия и жизненный цикл синхронизации
-    settings.ts      # настройки и темы читалки
-    covers.ts        # кэш обложек
-  ui/                # базовые UI-компоненты поверх HeroUI
+    __tests__/       # unit-тесты
   locales/           # ru.json / en.json
+  styles.css
+  main.tsx / router.tsx
+resources/           # исходники PWA: icon.svg и шаблон service worker
 scripts/             # проверки локалей, иконок, вложенности Card
 ```

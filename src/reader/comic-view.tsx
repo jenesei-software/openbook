@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { LoaderCircle } from '../components/ui/icon';
+import { LoaderCircle } from '../components/ui/icon/index';
 import type { ReaderViewHandle, ReaderViewProps } from './types';
 
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp|gif|bmp|avif|jxl)$/i;

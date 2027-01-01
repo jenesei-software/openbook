@@ -1,6 +1,6 @@
 import { useLiveQuery } from '@tanstack/react-db';
 import { useCallback, useMemo } from 'react';
-import { getDb } from './db';
+import { getDb } from '../data/db';
 import { type Appearance, DEFAULT_APPEARANCE } from './theme';
 
 export type ReaderThemeId = 'original' | 'paper' | 'sepia' | 'bold' | 'quiet' | 'night';

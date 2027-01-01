@@ -4,7 +4,7 @@ import {
   indexedDBCollectionOptions,
   localStorageCollectionOptions,
 } from '@tanstack/db';
-import type { BookFormat } from './jellyfin/types';
+import type { BookFormat } from '../jellyfin/types';
 
 export interface ItemRow {
   id: string;

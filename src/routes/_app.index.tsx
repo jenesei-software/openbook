@@ -1,18 +1,18 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import { Button } from '@/ui/core';
 import { BookCard } from '../components/book-card';
 import { HScroll } from '../components/h-scroll';
 import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
 import { HomePageSkeleton, HomeSkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
-import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon';
-import { useAuth } from '../lib/auth';
-import type { ItemRow, ProgressRow } from '../lib/db';
-import { useI18n } from '../lib/i18n';
-import { useDownloadsMap, useItems, useProgressMap } from '../lib/queries';
-import { isFinished, isReading, readPercent } from '../lib/status';
+import { Button } from '../components/ui/core';
+import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon/index';
+import { useAuth } from '../lib/app/auth';
+import type { ItemRow, ProgressRow } from '../lib/data/db';
+import { useDownloadsMap, useItems, useProgressMap } from '../lib/data/queries';
+import { isFinished, isReading, readPercent } from '../lib/data/status';
+import { useI18n } from '../lib/i18n/i18n';
 import type { FilterId, SortId } from './_app.library';
 
 export const Route = createFileRoute('/_app/')({

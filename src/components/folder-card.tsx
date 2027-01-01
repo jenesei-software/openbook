@@ -1,8 +1,8 @@
-import { cn } from '@/ui/core';
-import { useCover } from '../lib/covers';
-import type { FolderRow } from '../lib/db';
-import { useI18n } from '../lib/i18n';
-import { Folder } from './ui/icon';
+import { useCover } from '../lib/data/covers';
+import type { FolderRow } from '../lib/data/db';
+import { useI18n } from '../lib/i18n/i18n';
+import { cn } from './ui/core';
+import { Folder } from './ui/icon/index';
 
 interface FolderCardProps {
   folder: FolderRow;

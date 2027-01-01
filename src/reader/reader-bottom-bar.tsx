@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from '../components/ui/icon';
-import { useI18n } from '../lib/i18n';
-import type { ReaderThemeColors } from '../lib/settings';
+import { ChevronLeft, ChevronRight } from '../components/ui/icon/index';
+import type { ReaderThemeColors } from '../lib/app/settings';
+import { useI18n } from '../lib/i18n/i18n';
 
 interface ReaderBottomBarProps {
   theme: ReaderThemeColors;

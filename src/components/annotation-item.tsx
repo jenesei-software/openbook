@@ -1,8 +1,8 @@
-import { cn } from '@/ui/core';
-import type { AnnotationRow } from '../lib/db';
-import { useI18n } from '../lib/i18n';
-import { timeAgo } from '../lib/status';
-import { Bookmark, Highlighter, StickyNote, Trash2 } from './ui/icon';
+import type { AnnotationRow } from '../lib/data/db';
+import { timeAgo } from '../lib/data/status';
+import { useI18n } from '../lib/i18n/i18n';
+import { cn } from './ui/core';
+import { Bookmark, Highlighter, StickyNote, Trash2 } from './ui/icon/index';
 
 interface AnnotationItemProps {
   row: AnnotationRow;

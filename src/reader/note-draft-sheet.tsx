@@ -1,5 +1,5 @@
-import { Button, Textarea } from '@/ui/core';
-import { useI18n } from '../lib/i18n';
+import { Button, Textarea } from '../components/ui/core';
+import { useI18n } from '../lib/i18n/i18n';
 import type { ReaderSelection } from './types';
 
 interface NoteDraftSheetProps {

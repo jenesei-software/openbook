@@ -1,6 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { type ReactNode, useEffect, useRef } from 'react';
-import { cn } from '@/ui/core';
+import { cn } from './ui/core';
 
 interface VirtualListProps<T> {
   items: T[];

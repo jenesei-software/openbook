@@ -1,3 +1,5 @@
+import * as jf from '../jellyfin/client';
+import { type BaseItem, formatOf, itemAuthors } from '../jellyfin/types';
 import {
   type AnnotationRow,
   type FolderRow,
@@ -7,8 +9,6 @@ import {
   readSetting,
   writeSetting,
 } from './db';
-import * as jf from './jellyfin/client';
-import { type BaseItem, formatOf, itemAuthors } from './jellyfin/types';
 
 const ANNOTATION_PREFS_KEY = 'openbookAnnotations';
 const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;

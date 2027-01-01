@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { X } from '../components/ui/icon';
+import { X } from '../components/ui/icon/index';
 
 interface ReaderSheetProps {
   open: boolean;

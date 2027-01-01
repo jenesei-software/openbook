@@ -1,7 +1,7 @@
 import { AnnotationItem } from '../components/annotation-item';
 import { VirtualList } from '../components/virtual-list';
-import type { AnnotationRow } from '../lib/db';
-import { useI18n } from '../lib/i18n';
+import type { AnnotationRow } from '../lib/data/db';
+import { useI18n } from '../lib/i18n/i18n';
 import { ReaderSheet } from './reader-sheet';
 
 interface ReaderAnnotationsSheetProps {

@@ -1,10 +1,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { clearBookSourceCache } from './book-source';
-import { getDb, wipeLocalData } from './db';
-import { checkDownloadsIntegrity } from './downloads';
-import * as jf from './jellyfin/client';
-import { deleteBookFile, listBookFiles } from './opfs';
-import { flushQueue, lastLibrarySync, syncLibrary } from './sync';
+import { clearBookSourceCache } from '../data/book-source';
+import { getDb, wipeLocalData } from '../data/db';
+import { checkDownloadsIntegrity } from '../data/downloads';
+import { deleteBookFile, listBookFiles } from '../data/opfs';
+import { flushQueue, lastLibrarySync, syncLibrary } from '../data/sync';
+import * as jf from '../jellyfin/client';
 
 interface AuthContextValue {
   session: jf.Session | null;

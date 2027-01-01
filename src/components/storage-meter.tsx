@@ -1,6 +1,6 @@
-import { cn } from '@/ui/core';
-import { useI18n } from '../lib/i18n';
-import { formatBytes } from '../lib/status';
+import { formatBytes } from '../lib/data/status';
+import { useI18n } from '../lib/i18n/i18n';
+import { cn } from './ui/core';
 
 interface StorageMeterProps {
   used: number;

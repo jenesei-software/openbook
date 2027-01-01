@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { DownloadRow, ItemRow, ProgressRow } from '../db';
-import { sanitizeFileName } from '../downloads';
+import { applyAppearance, DEFAULT_APPEARANCE, PRIMARY_COLOR_HEX } from '../app/theme';
+import type { DownloadRow, ItemRow, ProgressRow } from '../data/db';
+import { sanitizeFileName } from '../data/downloads';
+import { deviceStatusOf, formatBytes, isFinished, isOnDevice, isReading, readPercent } from '../data/status';
 import { buildQuery, normalizeServerUrl, PROGRESS_SCALE_TICKS, serverVersionOf } from '../jellyfin/client';
 import { type BaseItem, extensionFor, formatOf, itemAuthors } from '../jellyfin/types';
-import { deviceStatusOf, formatBytes, isFinished, isOnDevice, isReading, readPercent } from '../status';
-import { applyAppearance, DEFAULT_APPEARANCE, PRIMARY_COLOR_HEX } from '../theme';
 
 function item(overrides: Partial<ItemRow> = {}): ItemRow {
   return {

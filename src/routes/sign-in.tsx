@@ -1,9 +1,20 @@
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Center, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@/ui/core';
-import { BookOpen } from '../components/ui/icon';
-import { useAuth } from '../lib/auth';
-import { useI18n } from '../lib/i18n';
+import {
+  Alert,
+  Button,
+  Card,
+  Center,
+  PasswordInput,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '../components/ui/core';
+import { BookOpen } from '../components/ui/icon/index';
+import { useAuth } from '../lib/app/auth';
+import { useI18n } from '../lib/i18n/i18n';
 import { JellyfinError } from '../lib/jellyfin/client';
 
 export const Route = createFileRoute('/sign-in')({

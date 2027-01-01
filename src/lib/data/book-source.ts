@@ -1,6 +1,6 @@
+import * as jf from '../jellyfin/client';
+import type { MediaSourceInfo } from '../jellyfin/types';
 import type { DownloadRow, ItemRow } from './db';
-import * as jf from './jellyfin/client';
-import type { MediaSourceInfo } from './jellyfin/types';
 import { readBookFile } from './opfs';
 
 export class BookSourceError extends Error {

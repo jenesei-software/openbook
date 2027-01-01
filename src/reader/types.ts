@@ -1,5 +1,5 @@
-import type { AnnotationRow } from '../lib/db';
-import type { ReaderSettings, ReaderThemeColors } from '../lib/settings';
+import type { ReaderSettings, ReaderThemeColors } from '../lib/app/settings';
+import type { AnnotationRow } from '../lib/data/db';
 
 export interface ReaderLocation {
   percent: number;

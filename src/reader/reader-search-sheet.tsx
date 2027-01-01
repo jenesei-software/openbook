@@ -1,7 +1,7 @@
-import { Button } from '@/ui/core';
-import { LoaderCircle } from '../components/ui/icon';
+import { Button } from '../components/ui/core';
+import { LoaderCircle } from '../components/ui/icon/index';
 import { VirtualList } from '../components/virtual-list';
-import { useI18n } from '../lib/i18n';
+import { useI18n } from '../lib/i18n/i18n';
 import { ReaderSheet } from './reader-sheet';
 import type { SearchHit } from './types';
 

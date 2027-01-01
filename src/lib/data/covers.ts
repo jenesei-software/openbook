@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from './auth';
-import * as jf from './jellyfin/client';
+import { useAuth } from '../app/auth';
+import * as jf from '../jellyfin/client';
 
 const memory = new Map<string, string>();
 const inflight = new Map<string, Promise<string | null>>();

@@ -1,6 +1,6 @@
+import * as jf from '../jellyfin/client';
+import { extensionFor } from '../jellyfin/types';
 import { type DownloadRow, getDb, type ItemRow, wait } from './db';
-import * as jf from './jellyfin/client';
-import { extensionFor } from './jellyfin/types';
 import { bookFileName, deleteBookFile, hasBookFile, listBookFiles, openBookWritable } from './opfs';
 
 const active = new Map<string, AbortController>();

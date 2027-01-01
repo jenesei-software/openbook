@@ -1,5 +1,5 @@
-import { Button } from '@/ui/core';
-import { LoaderCircle, RefreshCw } from './ui/icon';
+import { Button } from './ui/core';
+import { LoaderCircle, RefreshCw } from './ui/icon/index';
 
 interface RefreshButtonProps {
   loading: boolean;

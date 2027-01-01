@@ -1,14 +1,26 @@
 import { TabBar } from '@onlymoein/liquidglass';
 import { Link, useRouterState } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
-import { ActionIcon, cn } from '@/ui/core';
-import { modals } from '@/ui/modals';
-import { useAuth } from '../lib/auth';
-import { useI18n } from '../lib/i18n';
-import type { MessageKey } from '../lib/messages';
-import { useQueueList } from '../lib/queries';
-import { useSettingsStore } from '../lib/settings';
-import { BookOpen, Download, Home, Library, LogOut, Monitor, Moon, Settings, Sun, Wifi, WifiOff } from './ui/icon';
+import { useAuth } from '../lib/app/auth';
+import { useSettingsStore } from '../lib/app/settings';
+import { useQueueList } from '../lib/data/queries';
+import { useI18n } from '../lib/i18n/i18n';
+import type { MessageKey } from '../lib/i18n/messages';
+import { ActionIcon, cn } from './ui/core';
+import {
+  BookOpen,
+  Download,
+  Home,
+  Library,
+  LogOut,
+  Monitor,
+  Moon,
+  Settings,
+  Sun,
+  Wifi,
+  WifiOff,
+} from './ui/icon/index';
+import { modals } from './ui/modals';
 
 interface NavItem {
   to: string;

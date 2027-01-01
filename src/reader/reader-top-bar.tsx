@@ -1,7 +1,7 @@
-import { cn } from '@/ui/core';
-import { ArrowLeft, Bookmark, BookmarkCheck, ListTree, Search, Type } from '../components/ui/icon';
-import { useI18n } from '../lib/i18n';
-import type { ReaderThemeColors } from '../lib/settings';
+import { cn } from '../components/ui/core';
+import { ArrowLeft, Bookmark, BookmarkCheck, ListTree, Search, Type } from '../components/ui/icon/index';
+import type { ReaderThemeColors } from '../lib/app/settings';
+import { useI18n } from '../lib/i18n/i18n';
 
 interface ReaderTopBarProps {
   title: string;

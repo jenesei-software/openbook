@@ -1,4 +1,4 @@
-import type { ReaderSettings, ReaderThemeColors } from '../lib/settings';
+import type { ReaderSettings, ReaderThemeColors } from '../lib/app/settings';
 
 function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
   const font =

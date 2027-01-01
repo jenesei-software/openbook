@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { cn } from '@/ui/core';
-import { useCover } from '../lib/covers';
-import type { ItemRow } from '../lib/db';
-import { useI18n } from '../lib/i18n';
-import { CloudUpload, Download, LoaderCircle } from './ui/icon';
+import { useCover } from '../lib/data/covers';
+import type { ItemRow } from '../lib/data/db';
+import { useI18n } from '../lib/i18n/i18n';
+import { cn } from './ui/core';
+import { CloudUpload, Download, LoaderCircle } from './ui/icon/index';
 
 interface BookCoverProps {
   item: Pick<ItemRow, 'id' | 'name' | 'imageTag' | 'format'> & Partial<Pick<ItemRow, 'overview' | 'language'>>;

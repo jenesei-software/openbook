@@ -1,6 +1,6 @@
-import { cn } from '@/ui/core';
+import { cn } from '../components/ui/core';
 import { VirtualList } from '../components/virtual-list';
-import { useI18n } from '../lib/i18n';
+import { useI18n } from '../lib/i18n/i18n';
 import { ReaderSheet } from './reader-sheet';
 import type { TocItem } from './types';
 

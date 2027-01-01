@@ -1,17 +1,12 @@
 ﻿import { createFileRoute } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Button, Card, cn, SegmentedControl, Select, Switch } from '@/ui/core';
-import { modals } from '@/ui/modals';
-import { notifications } from '@/ui/notifications';
 import { PageHeader } from '../components/page-header';
 import { StorageMeter } from '../components/storage-meter';
-import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon';
-import { useAuth } from '../lib/auth';
-import { getDb, wipeLocalData } from '../lib/db';
-import { deleteDownload } from '../lib/downloads';
-import { useI18n } from '../lib/i18n';
-import { deleteBookFile, listBookFiles, requestPersistentStorage, storageEstimate } from '../lib/opfs';
-import { useDownloadsList, useItems, useQueueList } from '../lib/queries';
+import { Button, Card, cn, SegmentedControl, Select, Switch } from '../components/ui/core';
+import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon/index';
+import { modals } from '../components/ui/modals';
+import { notifications } from '../components/ui/notifications';
+import { useAuth } from '../lib/app/auth';
 import {
   READER_FONT_STACKS,
   READER_THEMES,
@@ -19,10 +14,21 @@ import {
   type ReaderSettings,
   type ReaderThemeId,
   useSettingsStore,
-} from '../lib/settings';
-import { deviceStatusOf, formatDateTime } from '../lib/status';
-import { flushQueue } from '../lib/sync';
-import { PRIMARY_COLOR_HEX, PRIMARY_COLORS, type PrimaryColor, THEME_PRESETS, type ThemePreset } from '../lib/theme';
+} from '../lib/app/settings';
+import {
+  PRIMARY_COLOR_HEX,
+  PRIMARY_COLORS,
+  type PrimaryColor,
+  THEME_PRESETS,
+  type ThemePreset,
+} from '../lib/app/theme';
+import { getDb, wipeLocalData } from '../lib/data/db';
+import { deleteDownload } from '../lib/data/downloads';
+import { deleteBookFile, listBookFiles, requestPersistentStorage, storageEstimate } from '../lib/data/opfs';
+import { useDownloadsList, useItems, useQueueList } from '../lib/data/queries';
+import { deviceStatusOf, formatDateTime } from '../lib/data/status';
+import { flushQueue } from '../lib/data/sync';
+import { useI18n } from '../lib/i18n/i18n';
 
 export const Route = createFileRoute('/_app/settings')({
   component: SettingsPage,

@@ -34,8 +34,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Check, ChevronDown, Eye, EyeOff, X } from '../components/ui/icon';
 import { useMediaQuery } from './hooks';
+import { Check, ChevronDown, Eye, EyeOff, X } from './icon/index';
 
 export type AnyProps = Record<string, any>;
 

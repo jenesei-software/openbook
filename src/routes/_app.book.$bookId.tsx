@@ -1,13 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Card, Progress } from '@/ui/core';
-import { useMediaQuery } from '@/ui/hooks';
-import { modals } from '@/ui/modals';
-import { notifications } from '@/ui/notifications';
 import { AnnotationItem } from '../components/annotation-item';
 import { BookCover } from '../components/book-cover';
 import { BookDetailSkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
+import { Button, Card, Progress } from '../components/ui/core';
+import { useMediaQuery } from '../components/ui/hooks';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -17,17 +15,16 @@ import {
   Download,
   LoaderCircle,
   Trash2,
-} from '../components/ui/icon';
+} from '../components/ui/icon/index';
+import { modals } from '../components/ui/modals';
+import { notifications } from '../components/ui/notifications';
 import { VirtualList } from '../components/virtual-list';
-import { useAuth } from '../lib/auth';
-import { probeBookFileInfo } from '../lib/book-source';
-import type { AnnotationRow } from '../lib/db';
-import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/downloads';
-import { useI18n } from '../lib/i18n';
-import { extensionFor } from '../lib/jellyfin/types';
-import { detectLanguage, languageLabel } from '../lib/language';
-import { useAnnotationList, useDownloadsMap, useItems, useProgressMap, useQueueList } from '../lib/queries';
-import { sanitizeOverview } from '../lib/sanitize';
+import { useAuth } from '../lib/app/auth';
+import { probeBookFileInfo } from '../lib/data/book-source';
+import type { AnnotationRow } from '../lib/data/db';
+import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/data/downloads';
+import { useAnnotationList, useDownloadsMap, useItems, useProgressMap, useQueueList } from '../lib/data/queries';
+import { sanitizeOverview } from '../lib/data/sanitize';
 import {
   deviceStatusOf,
   formatBytes,
@@ -36,8 +33,17 @@ import {
   isReading,
   readPercent,
   timeAgo,
-} from '../lib/status';
-import { pullAnnotations, removeAnnotation, resetProgressLocal, setFavoriteLocal, setPlayedLocal } from '../lib/sync';
+} from '../lib/data/status';
+import {
+  pullAnnotations,
+  removeAnnotation,
+  resetProgressLocal,
+  setFavoriteLocal,
+  setPlayedLocal,
+} from '../lib/data/sync';
+import { useI18n } from '../lib/i18n/i18n';
+import { detectLanguage, languageLabel } from '../lib/i18n/language';
+import { extensionFor } from '../lib/jellyfin/types';
 
 export const Route = createFileRoute('/_app/book/$bookId')({
   component: BookPage,

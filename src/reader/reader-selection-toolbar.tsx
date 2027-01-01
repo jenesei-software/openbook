@@ -1,5 +1,5 @@
-import { Highlighter, StickyNote } from '../components/ui/icon';
-import { useI18n } from '../lib/i18n';
+import { Highlighter, StickyNote } from '../components/ui/icon/index';
+import { useI18n } from '../lib/i18n/i18n';
 
 interface ReaderSelectionToolbarProps {
   onHighlight: () => void;

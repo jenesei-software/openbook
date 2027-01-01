@@ -3,14 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ModalsProvider } from '@/ui/modals';
-import { Notifications } from '@/ui/notifications';
-import { AuthProvider } from './lib/auth';
-import { installStaleChunkReload } from './lib/chunk-reload';
-import { initDb, setDb } from './lib/db';
-import { I18nProvider } from './lib/i18n';
-import { useSettingsStore } from './lib/settings';
-import { applyAppearance, watchAppearanceTheme } from './lib/theme';
+import { ModalsProvider } from './components/ui/modals';
+import { Notifications } from './components/ui/notifications';
+import { AuthProvider } from './lib/app/auth';
+import { installStaleChunkReload } from './lib/app/chunk-reload';
+import { useSettingsStore } from './lib/app/settings';
+import { applyAppearance, watchAppearanceTheme } from './lib/app/theme';
+import { initDb, setDb } from './lib/data/db';
+import { I18nProvider } from './lib/i18n/i18n';
 import { router } from './router';
 
 const queryClient = new QueryClient({

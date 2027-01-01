@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, cn, Progress } from '@/ui/core';
-import { modals } from '@/ui/modals';
-import { notifications } from '@/ui/notifications';
 import { BookCover } from '../components/book-cover';
 import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
 import { StateView } from '../components/state-view';
 import { StorageMeter } from '../components/storage-meter';
+import { Button, Card, cn, Progress } from '../components/ui/core';
 import {
   AlertTriangle,
   CircleCheck,
@@ -17,16 +15,18 @@ import {
   RefreshCw,
   Trash2,
   X,
-} from '../components/ui/icon';
+} from '../components/ui/icon/index';
+import { modals } from '../components/ui/modals';
+import { notifications } from '../components/ui/notifications';
 import { VirtualList } from '../components/virtual-list';
-import { useAuth } from '../lib/auth';
-import type { DownloadRow, ItemRow, QueueRow } from '../lib/db';
-import { cancelDownload, deleteDownload, startDownload } from '../lib/downloads';
-import { useI18n } from '../lib/i18n';
-import { storageEstimate } from '../lib/opfs';
-import { useDownloadsList, useItems, useQueueList } from '../lib/queries';
-import { deviceStatusOf, formatBytes } from '../lib/status';
-import { flushQueue } from '../lib/sync';
+import { useAuth } from '../lib/app/auth';
+import type { DownloadRow, ItemRow, QueueRow } from '../lib/data/db';
+import { cancelDownload, deleteDownload, startDownload } from '../lib/data/downloads';
+import { storageEstimate } from '../lib/data/opfs';
+import { useDownloadsList, useItems, useQueueList } from '../lib/data/queries';
+import { deviceStatusOf, formatBytes } from '../lib/data/status';
+import { flushQueue } from '../lib/data/sync';
+import { useI18n } from '../lib/i18n/i18n';
 
 export const Route = createFileRoute('/_app/downloads')({
   component: DownloadsPage,

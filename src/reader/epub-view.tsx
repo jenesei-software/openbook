@@ -1,6 +1,6 @@
 import ePub from 'epubjs';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { AnnotationRow } from '../lib/db';
+import type { AnnotationRow } from '../lib/data/db';
 import {
   epubSpineSections,
   findInEpubSection,

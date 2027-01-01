@@ -103,6 +103,10 @@ function SettingsPage() {
     };
   }, [downloads.length]);
 
+  const usedBytes = useMemo(
+    () => downloads.reduce((total, row) => (row.status === 'done' ? total + row.bytes : total), 0),
+    [downloads],
+  );
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const outdatedCount = useMemo(
     () => downloads.filter((row) => deviceStatusOf(row, itemsById.get(row.itemId)) === 'outdated').length,
@@ -368,9 +372,9 @@ function SettingsPage() {
           <div className='flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]'>
             {usage && usage.quota > 0 ? (
               <StorageBattery
-                used={usage.usage}
+                used={usedBytes}
                 quota={usage.quota}
-                label={t('downloads.storageUsed', { used: formatBytes(usage.usage), quota: formatBytes(usage.quota) })}
+                label={t('downloads.storageUsed', { used: formatBytes(usedBytes), quota: formatBytes(usage.quota) })}
               />
             ) : (
               t('downloads.storageUnknown')

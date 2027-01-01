@@ -144,6 +144,12 @@ function DownloadsPage() {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const hasAny = downloads.length > 0 || active.length > 0;
+  // Only our downloaded books count here; navigator.storage.estimate() reports the whole origin
+  // (dev cache, other local apps, cover cache) and fluctuates wildly on mobile.
+  const usedBytes = useMemo(
+    () => downloads.reduce((total, row) => (row.status === 'done' ? total + row.bytes : total), 0),
+    [downloads],
+  );
   useEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
@@ -233,7 +239,7 @@ function DownloadsPage() {
 
   const storageLabel =
     usage && usage.quota > 0
-      ? t('downloads.storageUsed', { used: formatBytes(usage.usage), quota: formatBytes(usage.quota) })
+      ? t('downloads.storageUsed', { used: formatBytes(usedBytes), quota: formatBytes(usage.quota) })
       : t('downloads.storageUnknown');
 
   return (
@@ -295,7 +301,7 @@ function DownloadsPage() {
         </div>
         <div className='flex min-w-0 items-center gap-2 pl-11 text-xs text-[var(--muted)] sm:shrink-0 sm:pl-0'>
           {usage && usage.quota > 0 ? (
-            <StorageBattery used={usage.usage} quota={usage.quota} label={storageLabel} />
+            <StorageBattery used={usedBytes} quota={usage.quota} label={storageLabel} />
           ) : (
             <span className='whitespace-nowrap'>{storageLabel}</span>
           )}

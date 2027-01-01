@@ -1,28 +1,14 @@
 import { TabBar } from '@onlymoein/liquidglass';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { ActionIcon, cn, Divider, Modal, Stack } from '@ui/core';
+import { ActionIcon, cn } from '@ui/core';
 import { modals } from '@ui/modals';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/messages';
 import { useQueueList } from '../lib/queries';
 import { useSettingsStore } from '../lib/settings';
-import {
-  BookOpen,
-  ChevronRight,
-  Download,
-  Ellipsis,
-  Home,
-  Library,
-  LogOut,
-  Monitor,
-  Moon,
-  Settings,
-  Sun,
-  Wifi,
-  WifiOff,
-} from './ui/icon';
+import { BookOpen, Download, Home, Library, LogOut, Monitor, Moon, Settings, Sun, Wifi, WifiOff } from './ui/icon';
 
 interface NavItem {
   to: string;
@@ -38,7 +24,7 @@ const PRIMARY_NAV: NavItem[] = [
 
 const SIDEBAR_NAV: NavItem[] = [...PRIMARY_NAV, { to: '/settings', label: 'nav.settings', icon: Settings }];
 
-type MobileSection = 'home' | 'library' | 'downloads' | 'more';
+type MobileSection = 'home' | 'library' | 'downloads' | 'settings';
 
 const LinkComponent = Link as any;
 
@@ -62,7 +48,7 @@ function mobileSection(pathname: string): MobileSection {
   if (pathname === '/') return 'home';
   if (pathname === '/library' || pathname.startsWith('/library/') || pathname.startsWith('/book/')) return 'library';
   if (pathname === '/downloads' || pathname.startsWith('/downloads/')) return 'downloads';
-  return 'more';
+  return 'settings';
 }
 
 export function OnlineBadge({ compact = false }: { compact?: boolean }) {
@@ -98,7 +84,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { session, signOut } = useAuth();
   const { appearance, updateAppearance } = useSettingsStore();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [moreOpen, setMoreOpen] = useState(false);
   const section = mobileSection(pathname);
 
   const themeIcon =
@@ -119,7 +104,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   const confirmSignOut = () => {
-    setMoreOpen(false);
     modals.openConfirmModal({
       title: t('settings.disconnectConfirmTitle'),
       children: <p className='text-sm text-[var(--muted)]'>{t('settings.disconnectConfirmBody')}</p>,
@@ -151,12 +135,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       href: '/downloads',
     },
     {
-      value: 'more',
-      label: <span className='sr-only'>{t('nav.more')}</span>,
-      icon: <Ellipsis strokeWidth={2.2} />,
+      value: 'settings',
+      label: <span className='sr-only'>{t('nav.settings')}</span>,
+      icon: <Settings strokeWidth={2.2} />,
+      href: '/settings',
     },
   ];
-  const mobileTabValue = moreOpen ? 'more' : section;
 
   return (
     <div className='min-h-screen bg-[var(--background)] text-[var(--foreground)]'>
@@ -233,71 +217,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           className='ob-mobile-tabbar pointer-events-auto'
           items={mobileTabs}
           link={MobileTabLink}
-          value={mobileTabValue}
+          value={section}
           style={MOBILE_TAB_BAR_STYLE}
-          onValueChange={(value) => {
-            if (value === 'more') setMoreOpen(true);
-          }}
         />
       </div>
-
-      <Modal opened={moreOpen} onClose={() => setMoreOpen(false)} title={t('nav.more')} size='sm'>
-        <Stack gap='xs'>
-          <div className='mb-1 flex min-w-0 items-center gap-3 px-1'>
-            <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-sm font-semibold text-[var(--accent)]'>
-              {(session?.userName ?? '?').slice(0, 2).toUpperCase()}
-            </span>
-            <span className='min-w-0 flex-1 truncate text-sm font-medium text-[var(--foreground)]'>
-              {session?.userName}
-            </span>
-          </div>
-
-          <Link
-            to='/settings'
-            preload='render'
-            onClick={() => setMoreOpen(false)}
-            className={cn(
-              'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition',
-              section === 'more'
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]',
-            )}
-          >
-            <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]'>
-              <Settings size={18} />
-            </span>
-            <span className='min-w-0 flex-1'>{t('nav.settings')}</span>
-            <ChevronRight size={16} className='shrink-0 text-[var(--muted)]' />
-          </Link>
-
-          <Divider />
-
-          <button
-            type='button'
-            onClick={() => updateAppearance({ theme: nextTheme })}
-            className='flex w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left text-sm font-medium text-[var(--foreground)] transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]'
-          >
-            <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]'>
-              {themeIcon}
-            </span>
-            <span className='min-w-0 flex-1'>
-              {t('settings.theme')}: {themeLabel}
-            </span>
-            <ChevronRight size={16} className='shrink-0 text-[var(--muted)]' />
-          </button>
-
-          <button
-            type='button'
-            onClick={confirmSignOut}
-            className='flex w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left text-sm font-medium text-[var(--danger)] transition hover:border-[var(--danger)] hover:bg-[var(--danger-soft)]'
-          >
-            <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--danger-soft)] text-[var(--danger)]'>
-              <LogOut size={18} />
-            </span>
-            <span className='min-w-0 flex-1'>{t('nav.signOut')}</span>
-          </button>
-        </Stack>
-      </Modal>
     </div>
   );
 }

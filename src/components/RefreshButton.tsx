@@ -20,10 +20,10 @@ export function RefreshButton({ loading, onClick, label }: RefreshButtonProps) {
       aria-label={label}
       title={label}
       aria-busy={loading}
-      className='px-2.5 md:px-3'
+      className='px-2.5 sm:px-3'
     >
       {loading ? <LoaderCircle size={16} className='ob-spin' /> : <RefreshCw size={16} />}
-      <span className='hidden md:inline'>{label}</span>
+      <span className='hidden sm:inline'>{label}</span>
     </Button>
   );
 }

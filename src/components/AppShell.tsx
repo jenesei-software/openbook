@@ -123,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className='min-h-screen bg-[var(--background)] text-[var(--foreground)]'>
-      <aside className='ob-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[var(--separator)] bg-[var(--background-secondary)] p-3 md:flex'>
+      <aside className='ob-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[var(--separator)] bg-[var(--background-secondary)] p-3 sm:flex'>
         <Link to='/' className='flex items-center gap-2 rounded-xl px-2 py-2'>
           <span className='flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]'>
             <BookOpen size={20} />
@@ -181,12 +181,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main className='ui-shell-main'>
-        <div className='mx-auto w-full max-w-[1320px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8'>{children}</div>
+        <div className='mx-auto w-full max-w-[1400px] px-4 pb-4 pt-4 sm:pt-6'>{children}</div>
       </main>
 
       <nav
         aria-label='OpenBook'
-        className='fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:hidden'
+        className='fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:hidden'
       >
         <div
           className='relative mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-stretch gap-1 rounded-full border border-[var(--border)] p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.14)] backdrop-blur-2xl'

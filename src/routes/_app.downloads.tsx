@@ -26,7 +26,7 @@ import { cancelDownload, deleteDownload, startDownload } from '../lib/downloads'
 import { useI18n } from '../lib/i18n';
 import { storageEstimate } from '../lib/opfs';
 import { useDownloadsList, useItems, useQueueList } from '../lib/queries';
-import { deviceStatusOf, formatBytes, formatDateTime, timeAgo } from '../lib/status';
+import { deviceStatusOf, formatBytes, formatDateTime } from '../lib/status';
 import { flushQueue } from '../lib/sync';
 
 export const Route = createFileRoute('/_app/downloads')({
@@ -387,7 +387,6 @@ function DownloadsPage() {
                           <DownloadGridCard
                             key={entry.row.itemId}
                             entry={entry}
-                            locale={locale}
                             online={online}
                             onUpdate={() => void startUpdate(entry.row)}
                             onRemove={() => confirmRemove(entry.row)}
@@ -447,14 +446,12 @@ function DownloadsPage() {
 
 function DownloadGridCard({
   entry,
-  locale,
   online,
   onUpdate,
   onRemove,
   t,
 }: {
   entry: { row: DownloadRow; item: ItemRow; outdated: boolean };
-  locale: string;
   online: boolean;
   onUpdate: () => void;
   onRemove: () => void;
@@ -481,10 +478,7 @@ function DownloadGridCard({
         </div>
       </div>
       <div className='flex items-center justify-between gap-1 px-0.5'>
-        <span className='min-w-0 truncate text-xs text-[var(--muted)]'>
-          {formatBytes(row.bytes)}
-          {row.downloadedAt ? ` ? ${timeAgo(row.downloadedAt, locale)}` : ''}
-        </span>
+        <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(row.bytes)}</span>
         <div className='flex shrink-0 items-center gap-0.5'>
           {outdated && (
             <button

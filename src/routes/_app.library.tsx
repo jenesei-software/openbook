@@ -623,7 +623,7 @@ function LibraryPage() {
                   key={virtualRow.key}
                   data-index={virtualRow.index}
                   ref={rowVirtualizer.measureElement}
-                  className='grid gap-x-3 pb-5'
+                  className='ob-card-grid pb-5'
                   style={{ ...rowStyle, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
                 >
                   {row.entries.map((entry) =>

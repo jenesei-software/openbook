@@ -55,11 +55,15 @@ function ShelfSection({
           </Link>
         )}
       </div>
-      <HScroll ariaLabel={title} className='gap-3 pb-2'>
+      <HScroll grid ariaLabel={title} className='ob-shelf-grid pb-2'>
         {items.map((item) => (
-          <div key={item.id} className='w-[132px] shrink-0 sm:w-[150px]'>
-            <BookCard item={item} progress={progressMap.get(item.id)} download={downloadsMap.get(item.id)} />
-          </div>
+          <BookCard
+            key={item.id}
+            item={item}
+            progress={progressMap.get(item.id)}
+            download={downloadsMap.get(item.id)}
+            className='w-[132px] shrink-0 sm:w-[150px]'
+          />
         ))}
       </HScroll>
     </section>

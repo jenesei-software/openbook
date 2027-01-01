@@ -30,18 +30,12 @@ export function BookCard({ item, progress, download, className }: BookCardProps)
               : null;
 
   return (
-    <Link
-      to='/book/$bookId'
-      params={{ bookId: item.id }}
-      className={cn('group flex min-w-0 flex-col gap-2 text-left', className)}
-    >
+    <Link to='/book/$bookId' params={{ bookId: item.id }} className={cn('ob-card group text-left', className)}>
       <BookCover item={item} badge={badge} progress={percent} favorite={item.isFavorite} />
-      <div className='min-w-0 px-0.5'>
-        <div className='ob-clamp-2 text-sm font-semibold leading-snug'>{item.name}</div>
-        <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>
-          {item.authors[0] ?? ''}
-          {item.year ? ` · ${item.year}` : ''}
-        </div>
+      <div className='ob-clamp-2 min-w-0 px-0.5 pt-2 text-sm font-semibold leading-snug'>{item.name}</div>
+      <div className='min-w-0 truncate px-0.5 pt-0.5 text-xs text-[var(--muted)]'>
+        {item.authors[0] ?? ''}
+        {item.year ? ` · ${item.year}` : ''}
       </div>
     </Link>
   );

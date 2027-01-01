@@ -16,7 +16,7 @@ export function FolderCard({ folder, bookCount, onOpen, className }: FolderCardP
   const cover = useCover({ id: folder.id, imageTag: folder.imageTag }, 320);
 
   return (
-    <button type='button' onClick={onOpen} className={cn('group flex min-w-0 flex-col gap-2 text-left', className)}>
+    <button type='button' onClick={onOpen} className={cn('ob-card group text-left', className)}>
       <div className='ob-cover'>
         {cover ? (
           <img src={cover} alt={folder.name} loading='lazy' decoding='async' draggable={false} />
@@ -34,9 +34,9 @@ export function FolderCard({ folder, bookCount, onOpen, className }: FolderCardP
           </span>
         )}
       </div>
-      <div className='min-w-0 px-0.5'>
-        <div className='ob-clamp-2 text-sm font-semibold leading-snug'>{folder.name}</div>
-        <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{t('library.count', { count: bookCount })}</div>
+      <div className='ob-clamp-2 min-w-0 px-0.5 pt-2 text-sm font-semibold leading-snug'>{folder.name}</div>
+      <div className='min-w-0 truncate px-0.5 pt-0.5 text-xs text-[var(--muted)]'>
+        {t('library.count', { count: bookCount })}
       </div>
     </button>
   );

@@ -5,13 +5,14 @@ interface HScrollProps {
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
+  grid?: boolean;
 }
 
 /**
  * Horizontal scroller with touch/trackpad support plus click-and-drag for mice.
  * Vertical page scrolling is never hijacked.
  */
-export function HScroll({ children, className, ariaLabel }: HScrollProps) {
+export function HScroll({ children, className, ariaLabel, grid = false }: HScrollProps) {
   const dragRef = useRef<{ pointerId: number; startX: number; startLeft: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -79,7 +80,8 @@ export function HScroll({ children, className, ariaLabel }: HScrollProps) {
       }}
       onDragStart={(event) => event.preventDefault()}
       className={cn(
-        'ob-hscroll hide-scrollbar flex select-none overflow-x-auto overscroll-x-contain outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40',
+        'ob-hscroll hide-scrollbar select-none overflow-x-auto overscroll-x-contain outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40',
+        grid ? 'grid' : 'flex',
         className,
       )}
     >

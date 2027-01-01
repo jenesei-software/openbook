@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Progress } from '@/ui/core';
+import { useMediaQuery } from '@/ui/hooks';
 import { modals } from '@/ui/modals';
 import { notifications } from '@/ui/notifications';
 import { AnnotationItem } from '../components/annotation-item';
@@ -58,6 +59,7 @@ function BookPage() {
   const annotations = useAnnotationList();
   const queue = useQueueList();
   const [savingFile, setSavingFile] = useState(false);
+  const isMobile = useMediaQuery('(max-width: 639px)');
   const [probedFile, setProbedFile] = useState<{ size: number | null; path: string | null }>({
     size: null,
     path: null,
@@ -215,6 +217,21 @@ function BookPage() {
     { label: t('book.year'), value: item.year ? String(item.year) : '—' },
     { label: t('book.added'), value: item.dateCreated ? formatDateTime(Date.parse(item.dateCreated), locale) : '—' },
   ];
+
+  const renderAnnotation = (row: AnnotationRow) => (
+    <AnnotationItem
+      key={row.id}
+      row={row}
+      onOpen={() =>
+        void navigate({
+          to: '/read/$bookId',
+          params: { bookId: item.id },
+          search: { loc: row.location },
+        })
+      }
+      onDelete={() => confirmDeleteAnnotation(row)}
+    />
+  );
 
   return (
     <div className='-mx-4 flex flex-col gap-5 sm:mx-0'>
@@ -446,25 +463,16 @@ function BookPage() {
           <h2 className='mb-3 text-base font-bold'>{t('book.annotations')}</h2>
           {itemAnnotations.length === 0 ? (
             <p className='text-sm text-[var(--muted)]'>{t('book.noAnnotations')}</p>
+          ) : isMobile ? (
+            // On mobile let the page scroll instead of showing a nested scrollbar inside the card.
+            <div>{itemAnnotations.map(renderAnnotation)}</div>
           ) : (
             <VirtualList
               items={itemAnnotations}
               estimateSize={96}
               getKey={(row) => row.id}
               className='max-h-[420px]'
-              renderItem={(row) => (
-                <AnnotationItem
-                  row={row}
-                  onOpen={() =>
-                    void navigate({
-                      to: '/read/$bookId',
-                      params: { bookId: item.id },
-                      search: { loc: row.location },
-                    })
-                  }
-                  onDelete={() => confirmDeleteAnnotation(row)}
-                />
-              )}
+              renderItem={renderAnnotation}
             />
           )}
         </Card>

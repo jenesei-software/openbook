@@ -255,44 +255,55 @@ function DownloadsPage() {
         </div>
       )}
 
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[var(--separator)] bg-[var(--surface)] px-3.5 py-2.5'>
-        <span
-          className={cn(
-            'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-            isSynced ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--default)] text-[var(--muted)]',
-          )}
-        >
-          {isSynced ? <CircleCheck size={17} /> : online ? <CloudUpload size={17} /> : <AlertTriangle size={17} />}
-        </span>
-        <div className='min-w-0'>
-          <div className='text-sm font-semibold leading-tight'>
-            {!online
-              ? t('downloads.offline')
-              : pending > 0
-                ? t('downloads.pending', { count: pending })
-                : t('downloads.synced')}
+      <div className='flex flex-col gap-2.5 rounded-2xl border border-[var(--separator)] bg-[var(--surface)] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2'>
+        <div className='flex min-w-0 flex-1 items-center gap-3'>
+          <span
+            className={cn(
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+              isSynced ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--default)] text-[var(--muted)]',
+            )}
+          >
+            {isSynced ? <CircleCheck size={17} /> : online ? <CloudUpload size={17} /> : <AlertTriangle size={17} />}
+          </span>
+          <div className='min-w-0 flex-1'>
+            <div className='truncate text-sm font-semibold leading-tight'>
+              {!online
+                ? t('downloads.offline')
+                : pending > 0
+                  ? t('downloads.pending', { count: pending })
+                  : t('downloads.synced')}
+            </div>
+            <div className='truncate text-xs text-[var(--muted)]'>
+              {lastSyncAt
+                ? t('downloads.lastSync', { time: formatDateTime(lastSyncAt, locale) })
+                : t('downloads.neverSynced')}
+            </div>
           </div>
-          <div className='text-xs text-[var(--muted)]'>
-            {lastSyncAt
-              ? t('downloads.lastSync', { time: formatDateTime(lastSyncAt, locale) })
-              : t('downloads.neverSynced')}
-          </div>
-        </div>
-        <div className='ml-auto flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]'>
-          {usage && usage.quota > 0 ? (
-            <StorageBattery used={usage.usage} quota={usage.quota} label={storageLabel} />
-          ) : (
-            <span className='whitespace-nowrap'>{storageLabel}</span>
-          )}
           {downloads.length > 0 && (
-            <Button variant='light' color='red' onClick={removeAll} aria-label={t('downloads.deleteAll')}>
+            <Button
+              variant='light'
+              color='red'
+              onClick={removeAll}
+              aria-label={t('downloads.deleteAll')}
+              title={t('downloads.deleteAll')}
+              className='shrink-0 px-2 sm:px-3'
+            >
               <Trash2 size={14} />
               <span className='hidden sm:inline'>{t('downloads.deleteAll')}</span>
             </Button>
           )}
         </div>
+        <div className='flex min-w-0 items-center gap-2 pl-11 text-xs text-[var(--muted)] sm:shrink-0 sm:pl-0'>
+          {usage && usage.quota > 0 ? (
+            <StorageBattery used={usage.usage} quota={usage.quota} label={storageLabel} />
+          ) : (
+            <span className='whitespace-nowrap'>{storageLabel}</span>
+          )}
+        </div>
         {syncError && (
-          <div className='w-full text-xs text-[var(--danger)]'>{t('downloads.syncError', { message: syncError })}</div>
+          <div className='w-full text-xs text-[var(--danger)] sm:order-last sm:basis-full'>
+            {t('downloads.syncError', { message: syncError })}
+          </div>
         )}
       </div>
 

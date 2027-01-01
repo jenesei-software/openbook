@@ -667,9 +667,21 @@ export function ActionIcon(props: AnyProps) {
 }
 
 export function Loader(props: AnyProps) {
-  const { size = 'md', className, ...raw } = props;
+  const { size = 'md', className, style: incomingStyle, ...raw } = props;
   const [rest, style] = splitProps(raw);
-  const heroSize = size === 'xs' || size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : size === 'xl' ? 'xl' : 'md';
+  const numeric = typeof size === 'number';
+  const heroSize = numeric
+    ? 'sm'
+    : size === 'xs' || size === 'sm'
+      ? 'sm'
+      : size === 'lg'
+        ? 'lg'
+        : size === 'xl'
+          ? 'xl'
+          : 'md';
+  const mergedStyle: CSSProperties = numeric
+    ? { width: size, height: size, ...style, ...incomingStyle }
+    : { ...style, ...incomingStyle };
   return (
     <HeroSpinner
       {...rest}
@@ -677,7 +689,7 @@ export function Loader(props: AnyProps) {
       size={heroSize as any}
       color={rest.color ?? 'accent'}
       className={className}
-      style={style}
+      style={mergedStyle}
     />
   );
 }

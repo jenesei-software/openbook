@@ -1,5 +1,4 @@
-import { Button } from '../components/ui/core';
-import { LoaderCircle } from '../components/ui/icon/index';
+import { Button, Loader } from '../components/ui/core';
 import { VirtualList } from '../components/virtual-list';
 import { useI18n } from '../lib/i18n/i18n';
 import { ReaderSheet } from './reader-sheet';
@@ -49,7 +48,7 @@ export function ReaderSearchSheet({
       <div className='mt-3 flex flex-col gap-1'>
         {searching && (
           <p className='flex items-center gap-2 py-2 text-sm text-[var(--muted)]'>
-            <LoaderCircle size={15} className='ob-spin' />
+            <Loader size={15} color='current' />
             {t('reader.searching')}
           </p>
         )}

@@ -1,5 +1,5 @@
-import { Button } from './ui/core';
-import { LoaderCircle, RefreshCw } from './ui/icon/index';
+import { Button, Loader } from './ui/core';
+import { RefreshCw } from './ui/icon/index';
 
 interface RefreshButtonProps {
   loading: boolean;
@@ -22,7 +22,7 @@ export function RefreshButton({ loading, onClick, label }: RefreshButtonProps) {
       aria-busy={loading}
       className='px-2.5 sm:px-3'
     >
-      {loading ? <LoaderCircle size={16} className='ob-spin' /> : <RefreshCw size={16} />}
+      {loading ? <Loader size={16} color='current' /> : <RefreshCw size={16} />}
       <span className='hidden sm:inline'>{label}</span>
     </Button>
   );

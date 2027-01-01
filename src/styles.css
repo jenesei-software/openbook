@@ -611,16 +611,6 @@ html[data-preset="tinted"][data-theme="dark"] {
   }
 }
 
-.ob-spin {
-  animation: ob-spin 0.9s linear infinite;
-}
-
-@keyframes ob-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Full-bleed horizontal shelves: the page inset belongs to the first/last item, never to the scroller. */
 .ob-hscroll {
   margin-left: calc(var(--ob-page-pad) * -1);

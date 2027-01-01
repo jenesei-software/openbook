@@ -5,17 +5,8 @@ import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
 import { StateView } from '../components/state-view';
 import { StorageMeter } from '../components/storage-meter';
-import { Button, Card, cn, Progress } from '../components/ui/core';
-import {
-  AlertTriangle,
-  CircleCheck,
-  CloudUpload,
-  Download,
-  LoaderCircle,
-  RefreshCw,
-  Trash2,
-  X,
-} from '../components/ui/icon/index';
+import { Button, Card, cn, Loader, Progress } from '../components/ui/core';
+import { AlertTriangle, CircleCheck, CloudUpload, Download, RefreshCw, Trash2, X } from '../components/ui/icon/index';
 import { modals } from '../components/ui/modals';
 import { notifications } from '../components/ui/notifications';
 import { VirtualList } from '../components/virtual-list';
@@ -367,7 +358,7 @@ function DownloadsPage() {
                       {row.attempts > 0 ? (
                         <AlertTriangle size={15} className='shrink-0 text-[var(--warning,#b45309)]' />
                       ) : (
-                        <LoaderCircle size={15} className='ob-spin shrink-0 text-[var(--muted)]' />
+                        <Loader size={15} color='current' className='shrink-0 text-[var(--muted)]' />
                       )}
                       <span className='min-w-0 flex-1 truncate'>
                         {itemsById.get(row.itemId)?.name ?? row.itemId} — {queueLabel(row, t)}

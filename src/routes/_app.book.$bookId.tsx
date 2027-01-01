@@ -4,7 +4,7 @@ import { AnnotationItem } from '../components/annotation-item';
 import { BookCover } from '../components/book-cover';
 import { BookDetailSkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
-import { Button, Card, Progress } from '../components/ui/core';
+import { Button, Card, Loader, Progress } from '../components/ui/core';
 import { useMediaQuery } from '../components/ui/hooks';
 import {
   AlertTriangle,
@@ -13,7 +13,6 @@ import {
   CircleCheck,
   CloudUpload,
   Download,
-  LoaderCircle,
   Trash2,
 } from '../components/ui/icon/index';
 import { modals } from '../components/ui/modals';
@@ -306,7 +305,7 @@ function BookPage() {
               )}
               {pending > 0 && (
                 <span className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
-                  <LoaderCircle size={13} className='ob-spin' />
+                  <Loader size={13} color='current' />
                   {t('book.pendingSync')}
                 </span>
               )}
@@ -350,7 +349,7 @@ function BookPage() {
 
               {status === 'downloading' || status === 'queued' ? (
                 <Button variant='default' onClick={() => cancelDownload(item.id)}>
-                  <LoaderCircle size={16} className='ob-spin' />
+                  <Loader size={16} color='current' />
                   {downloadLabel}
                 </Button>
               ) : status !== 'available' ? (

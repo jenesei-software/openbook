@@ -38,7 +38,6 @@ export {
   Library,
   List,
   ListTree,
-  LoaderCircle,
   LogOut,
   Minus,
   Monitor,

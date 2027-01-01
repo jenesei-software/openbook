@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { LoaderCircle } from '../components/ui/icon/index';
+import { Loader } from '../components/ui/core';
 import type { ReaderViewHandle, ReaderViewProps } from './types';
 
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp|gif|bmp|avif|jxl)$/i;
@@ -278,7 +278,7 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
         <div className='m-auto max-w-md p-6 text-center text-sm'>{error}</div>
       ) : loading ? (
         <div className='m-auto flex items-center gap-2 p-6 text-sm opacity-80'>
-          <LoaderCircle size={18} className='ob-spin' />
+          <Loader size={18} color='current' />
           {String(format).toUpperCase()}
         </div>
       ) : (
@@ -301,7 +301,7 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
                   className='flex items-center justify-center rounded-xl bg-black/10'
                   style={{ width: 260, height: 380, maxWidth: '100%' }}
                 >
-                  <LoaderCircle size={22} className='ob-spin opacity-60' />
+                  <Loader size={22} color='current' className='opacity-60' />
                 </div>
               );
             }
@@ -321,7 +321,7 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
       )}
       {!loading && !error && !currentReady && (
         <span className='pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-white'>
-          <LoaderCircle size={13} className='ob-spin' />
+          <Loader size={13} color='current' />
         </span>
       )}
     </div>

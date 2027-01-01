@@ -3,11 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, cn, Progress } from '@/ui/core';
 import { modals } from '@/ui/modals';
 import { notifications } from '@/ui/notifications';
-import { BookCover } from '../components/BookCover';
-import { PageHeader } from '../components/PageHeader';
-import { RefreshButton } from '../components/RefreshButton';
-import { StateView } from '../components/StateView';
-import { StorageMeter } from '../components/StorageMeter';
+import { BookCover } from '../components/book-cover';
+import { PageHeader } from '../components/page-header';
+import { RefreshButton } from '../components/refresh-button';
+import { StateView } from '../components/state-view';
+import { StorageMeter } from '../components/storage-meter';
 import {
   AlertTriangle,
   CircleCheck,
@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from '../components/ui/icon';
-import { VirtualList } from '../components/VirtualList';
+import { VirtualList } from '../components/virtual-list';
 import { useAuth } from '../lib/auth';
 import type { DownloadRow, ItemRow, QueueRow } from '../lib/db';
 import { cancelDownload, deleteDownload, startDownload } from '../lib/downloads';

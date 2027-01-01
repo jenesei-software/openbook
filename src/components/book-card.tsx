@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { cn } from '@/ui/core';
 import type { DownloadRow, ItemRow, ProgressRow } from '../lib/db';
 import { deviceStatusOf, readPercent } from '../lib/status';
-import { BookCover } from './BookCover';
+import { BookCover } from './book-cover';
 
 interface BookCardProps {
   item: ItemRow;

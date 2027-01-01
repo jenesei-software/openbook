@@ -1,10 +1,10 @@
 import { createRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { Button, Center, Stack, Text, Title } from '@/ui/core';
-import { FullPageLoader } from './components/FullPageLoader';
-import { StateView } from './components/StateView';
+import { FullPageLoader } from './components/full-page-loader';
+import { StateView } from './components/state-view';
 import { BookOpen } from './components/ui/icon';
-import { isStaleChunkError, reloadForStaleChunk, reloadPage } from './lib/chunkReload';
+import { isStaleChunkError, reloadForStaleChunk, reloadPage } from './lib/chunk-reload';
 import { useI18n } from './lib/i18n';
 import { routeTree } from './routeTree.gen';
 

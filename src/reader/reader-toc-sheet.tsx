@@ -1,7 +1,7 @@
 import { cn } from '@/ui/core';
-import { VirtualList } from '../components/VirtualList';
+import { VirtualList } from '../components/virtual-list';
 import { useI18n } from '../lib/i18n';
-import { ReaderSheet } from './ReaderSheet';
+import { ReaderSheet } from './reader-sheet';
 import type { TocItem } from './types';
 
 interface ReaderTocSheetProps {

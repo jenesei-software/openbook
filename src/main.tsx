@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { ModalsProvider } from '@/ui/modals';
 import { Notifications } from '@/ui/notifications';
 import { AuthProvider } from './lib/auth';
-import { installStaleChunkReload } from './lib/chunkReload';
+import { installStaleChunkReload } from './lib/chunk-reload';
 import { initDb, setDb } from './lib/db';
 import { I18nProvider } from './lib/i18n';
 import { useSettingsStore } from './lib/settings';

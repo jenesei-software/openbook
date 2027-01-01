@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDirectory = path.join(root, 'public');
 const sourceIcon = path.join(root, 'resources', 'icon.svg');
-const swTemplate = path.join(root, 'resources', 'sw.template.js');
+const swTemplate = path.join(root, 'resources', 'sw-template.js');
 const sizes = [57, 64, 72, 76, 114, 120, 144, 152, 180, 192, 256, 384, 512];
 const missingSources = [sourceIcon, swTemplate].filter((file) => !fs.existsSync(file) || fs.statSync(file).size === 0);
 if (missingSources.length > 0) {
@@ -28,5 +28,5 @@ if (fs.existsSync(manifestPath)) {
   }
   console.log(`app icons source check passed: resources/icon.svg and manifest (${sizes.length} sizes).`);
 } else {
-  console.log('app icons source check passed: resources/icon.svg and resources/sw.template.js (generated at build).');
+  console.log('app icons source check passed: resources/icon.svg and resources/sw-template.js (generated at build).');
 }

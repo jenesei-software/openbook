@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { clearBookSourceCache } from './bookSource';
+import { clearBookSourceCache } from './book-source';
 import { getDb, wipeLocalData } from './db';
 import { checkDownloadsIntegrity } from './downloads';
 import * as jf from './jellyfin/client';

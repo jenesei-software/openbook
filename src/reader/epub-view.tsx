@@ -9,9 +9,9 @@ import {
   registerEpubSanitizer,
   repaginateEpubViews,
   unloadEpubSection,
-} from './epubInternals';
-import { sanitizeEpubDocument } from './epubSanitize';
-import { applyEpubContentStyles } from './epubStyles';
+} from './epub-internals';
+import { sanitizeEpubDocument } from './epub-sanitize';
+import { applyEpubContentStyles } from './epub-styles';
 import type { ReaderViewHandle, ReaderViewProps, SearchHit, TocItem } from './types';
 
 const HIGHLIGHT_DEFAULT = '#f2b705';

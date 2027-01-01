@@ -3,7 +3,7 @@ import { Button, SegmentedControl, Switch } from '@/ui/core';
 import { Minus, Plus } from '../components/ui/icon';
 import { useI18n } from '../lib/i18n';
 import { READER_THEMES, type ReaderFontId, type ReaderSettings, type ReaderThemeId } from '../lib/settings';
-import { ReaderSheet } from './ReaderSheet';
+import { ReaderSheet } from './reader-sheet';
 
 interface ReaderAppearanceSheetProps {
   open: boolean;

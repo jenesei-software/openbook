@@ -3,23 +3,23 @@ import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, us
 import { Button, Loader } from '@/ui/core';
 import { AlertTriangle, ArrowLeft } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
-import { BookSourceError, loadBookBytes } from '../lib/bookSource';
+import { BookSourceError, loadBookBytes } from '../lib/book-source';
 import type { AnnotationRow } from '../lib/db';
 import { useI18n } from '../lib/i18n';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap } from '../lib/queries';
 import { READER_THEMES, type ReaderSettings, useSettingsStore } from '../lib/settings';
 import { removeAnnotation, saveProgressLocal, upsertAnnotation } from '../lib/sync';
-import { ComicView } from '../reader/ComicView';
-import { EpubView } from '../reader/EpubView';
-import { NoteDraftSheet } from '../reader/NoteDraftSheet';
-import { PdfView } from '../reader/PdfView';
-import { ReaderAnnotationsSheet } from '../reader/ReaderAnnotationsSheet';
-import { ReaderAppearanceSheet } from '../reader/ReaderAppearanceSheet';
-import { ReaderBottomBar } from '../reader/ReaderBottomBar';
-import { ReaderSearchSheet } from '../reader/ReaderSearchSheet';
-import { ReaderSelectionToolbar } from '../reader/ReaderSelectionToolbar';
-import { ReaderTocSheet } from '../reader/ReaderTocSheet';
-import { ReaderTopBar } from '../reader/ReaderTopBar';
+import { ComicView } from '../reader/comic-view';
+import { EpubView } from '../reader/epub-view';
+import { NoteDraftSheet } from '../reader/note-draft-sheet';
+import { PdfView } from '../reader/pdf-view';
+import { ReaderAnnotationsSheet } from '../reader/reader-annotations-sheet';
+import { ReaderAppearanceSheet } from '../reader/reader-appearance-sheet';
+import { ReaderBottomBar } from '../reader/reader-bottom-bar';
+import { ReaderSearchSheet } from '../reader/reader-search-sheet';
+import { ReaderSelectionToolbar } from '../reader/reader-selection-toolbar';
+import { ReaderTocSheet } from '../reader/reader-toc-sheet';
+import { ReaderTopBar } from '../reader/reader-top-bar';
 import type { ReaderLocation, ReaderSelection, ReaderViewHandle, SearchHit, TocItem } from '../reader/types';
 
 export const Route = createFileRoute('/read/$bookId')({

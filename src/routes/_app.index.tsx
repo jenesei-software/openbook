@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { Button } from '@/ui/core';
-import { BookCard } from '../components/BookCard';
-import { HScroll } from '../components/HScroll';
-import { PageHeader } from '../components/PageHeader';
-import { RefreshButton } from '../components/RefreshButton';
-import { HomePageSkeleton, HomeSkeleton } from '../components/Skeleton';
-import { StateView } from '../components/StateView';
+import { BookCard } from '../components/book-card';
+import { HScroll } from '../components/h-scroll';
+import { PageHeader } from '../components/page-header';
+import { RefreshButton } from '../components/refresh-button';
+import { HomePageSkeleton, HomeSkeleton } from '../components/skeleton';
+import { StateView } from '../components/state-view';
 import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import type { ItemRow, ProgressRow } from '../lib/db';

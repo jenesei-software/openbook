@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Progress } from '@/ui/core';
 import { modals } from '@/ui/modals';
 import { notifications } from '@/ui/notifications';
-import { AnnotationItem } from '../components/AnnotationItem';
-import { BookCover } from '../components/BookCover';
-import { BookDetailSkeleton } from '../components/Skeleton';
-import { StateView } from '../components/StateView';
+import { AnnotationItem } from '../components/annotation-item';
+import { BookCover } from '../components/book-cover';
+import { BookDetailSkeleton } from '../components/skeleton';
+import { StateView } from '../components/state-view';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -17,9 +17,9 @@ import {
   LoaderCircle,
   Trash2,
 } from '../components/ui/icon';
-import { VirtualList } from '../components/VirtualList';
+import { VirtualList } from '../components/virtual-list';
 import { useAuth } from '../lib/auth';
-import { probeBookFileInfo } from '../lib/bookSource';
+import { probeBookFileInfo } from '../lib/book-source';
 import type { AnnotationRow } from '../lib/db';
 import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';

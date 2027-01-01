@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router';
-import { AppShell } from '../components/AppShell';
-import { PageTransition } from '../components/PageTransition';
+import { AppShell } from '../components/app-shell';
+import { PageTransition } from '../components/page-transition';
 import { useAuth } from '../lib/auth';
 
 export const Route = createFileRoute('/_app')({

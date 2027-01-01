@@ -1,8 +1,8 @@
 import { Button } from '@/ui/core';
 import { LoaderCircle } from '../components/ui/icon';
-import { VirtualList } from '../components/VirtualList';
+import { VirtualList } from '../components/virtual-list';
 import { useI18n } from '../lib/i18n';
-import { ReaderSheet } from './ReaderSheet';
+import { ReaderSheet } from './reader-sheet';
 import type { SearchHit } from './types';
 
 interface ReaderSearchSheetProps {

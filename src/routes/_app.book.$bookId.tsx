@@ -19,10 +19,10 @@ import {
 } from '../components/ui/icon';
 import { VirtualList } from '../components/VirtualList';
 import { useAuth } from '../lib/auth';
+import { probeBookFileInfo } from '../lib/bookSource';
 import type { AnnotationRow } from '../lib/db';
 import { cancelDownload, deleteDownload, saveFileToDevice, startDownload } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';
-import { probeItemFileInfo } from '../lib/jellyfin/client';
 import { extensionFor } from '../lib/jellyfin/types';
 import { detectLanguage, languageLabel } from '../lib/language';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap, useQueueList } from '../lib/queries';
@@ -86,7 +86,7 @@ function BookPage() {
     if (!session || !online) return;
     const controller = new AbortController();
     let cancelled = false;
-    void probeItemFileInfo(session, item.id, controller.signal)
+    void probeBookFileInfo(session, item.id, controller.signal)
       .then((info) => {
         if (!cancelled) setProbedFile(info);
       })

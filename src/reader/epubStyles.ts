@@ -1,0 +1,90 @@
+import type { ReaderSettings, ReaderThemeColors } from '../lib/settings';
+
+function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
+  const font =
+    settings.font === 'publisher'
+      ? null
+      : (() => {
+          switch (settings.font) {
+            case 'serif':
+              return "Georgia, 'Iowan Old Style', 'Times New Roman', serif";
+            case 'sans':
+              return "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+            case 'mono':
+              return "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
+            default:
+              return null;
+          }
+        })();
+  const textAlign = settings.justify ? 'justify' : 'start';
+  const textAlignLast = settings.justify ? 'start' : 'auto';
+  const hyphens = settings.justify ? 'auto' : 'manual';
+  return `
+    html, body { background: ${theme.bg} !important; color: ${theme.fg} !important; }
+    html { font-size: ${settings.fontSize}% !important; }
+    body {
+      font-size: 1rem !important;
+      line-height: ${settings.lineHeight} !important;
+      text-align: start !important;
+      padding-left: ${settings.margin}px !important;
+      padding-right: ${settings.margin}px !important;
+      ${settings.flow === 'scrolled' ? 'max-width: 760px !important; margin-left: auto !important; margin-right: auto !important;' : ''}
+      ${theme.bold ? 'font-weight: 600 !important;' : ''}
+      box-sizing: border-box;
+    }
+    body p:not([data-ob-align-preserve]),
+    body div:not([data-ob-align-preserve]),
+    body li:not([data-ob-align-preserve]),
+    body dd:not([data-ob-align-preserve]),
+    body dt:not([data-ob-align-preserve]),
+    body blockquote:not([data-ob-align-preserve]) {
+      text-align: ${textAlign} !important;
+      text-align-last: ${textAlignLast} !important;
+      -webkit-hyphens: ${hyphens};
+      hyphens: ${hyphens};
+      word-break: ${settings.justify ? 'break-word' : 'normal'};
+    }
+    ${font ? `body, body *:not(code):not(pre):not(kbd):not(samp) { font-family: ${font} !important; }` : ''}
+    a, a * { color: ${theme.accent} !important; }
+    img, svg, video { max-width: 100% !important; height: auto !important; }
+    pre, code { white-space: pre-wrap !important; word-break: break-word; }
+    ::selection { background: ${theme.accent}55; }
+  `;
+}
+
+// Remember prose that the publisher centred/right-aligned (titles, captions, verses)
+// before our reader styles override text alignment, so justification/ragged-right
+// only affects normal paragraphs.
+function markPublisherAlignment(contents: any): void {
+  try {
+    const doc: Document = contents.document;
+    const win: Window | undefined = contents.window ?? doc?.defaultView ?? undefined;
+    if (!doc?.documentElement || !win || doc.documentElement.dataset.obAlignmentMarked) return;
+    for (const element of Array.from(doc.querySelectorAll('p, div, li, dd, dt, blockquote'))) {
+      const align = win.getComputedStyle(element).textAlign;
+      if (align === 'center' || align === 'right' || align === 'end') {
+        element.setAttribute('data-ob-align-preserve', align);
+      }
+    }
+    doc.documentElement.dataset.obAlignmentMarked = '1';
+  } catch {
+    // Best-effort; alignment overrides still work for everything else.
+  }
+}
+
+export function applyEpubContentStyles(contents: any, settings: ReaderSettings, theme: ReaderThemeColors): void {
+  try {
+    const doc: Document = contents.document;
+    if (!doc?.head) return;
+    markPublisherAlignment(contents);
+    let style = doc.getElementById('openbook-reader-style') as HTMLStyleElement | null;
+    if (!style) {
+      style = doc.createElement('style');
+      style.id = 'openbook-reader-style';
+      doc.head.appendChild(style);
+    }
+    style.textContent = styleCss(settings, theme);
+  } catch {
+    // The content document can be detached mid-navigation.
+  }
+}

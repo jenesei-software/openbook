@@ -16,3 +16,8 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Generated from resources/icon.svg and resources/sw.template.js during dev/build
+public/assets/icons/
+public/favicon.ico
+public/manifest.webmanifest

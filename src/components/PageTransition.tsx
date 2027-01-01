@@ -28,7 +28,8 @@ export function getPageTransitionDirection(
   const to = pathSegments(toPathname);
   const goingDeeper =
     from.length > 0 && from.length < to.length && from.every((segment, index) => to[index] === segment);
-  const goingBack = to.length > 0 && to.length < from.length && to.every((segment, index) => from[index] === to[index]);
+  const goingBack =
+    to.length > 0 && to.length < from.length && to.every((_segment, index) => from[index] === to[index]);
   if (goingDeeper) return 'forward';
   if (goingBack) return 'back';
   return 'up';

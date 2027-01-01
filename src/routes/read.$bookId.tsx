@@ -1,50 +1,25 @@
 ﻿import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
-import { Button, cn, Loader, SegmentedControl, Switch, Textarea } from '@ui/core';
-import {
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { AnnotationItem } from '../components/AnnotationItem';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Bookmark,
-  BookmarkCheck,
-  ChevronLeft,
-  ChevronRight,
-  Highlighter,
-  ListTree,
-  LoaderCircle,
-  Minus,
-  Plus,
-  Search,
-  StickyNote,
-  Type,
-} from '../components/ui/icon';
-import { VirtualList } from '../components/VirtualList';
+import { Button, Loader } from '@ui/core';
+import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
+import { BookSourceError, loadBookBytes } from '../lib/bookSource';
 import type { AnnotationRow } from '../lib/db';
-import { openDownloadedFile } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';
-import { downloadUrl, fetchAuthorizedBlob } from '../lib/jellyfin/client';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap } from '../lib/queries';
-import {
-  READER_THEMES,
-  type ReaderFontId,
-  type ReaderSettings,
-  type ReaderThemeId,
-  useSettingsStore,
-} from '../lib/settings';
+import { READER_THEMES, type ReaderSettings, useSettingsStore } from '../lib/settings';
 import { removeAnnotation, saveProgressLocal, upsertAnnotation } from '../lib/sync';
 import { ComicView } from '../reader/ComicView';
 import { EpubView } from '../reader/EpubView';
+import { NoteDraftSheet } from '../reader/NoteDraftSheet';
 import { PdfView } from '../reader/PdfView';
-import { ReaderSheet } from '../reader/ReaderSheet';
+import { ReaderAnnotationsSheet } from '../reader/ReaderAnnotationsSheet';
+import { ReaderAppearanceSheet } from '../reader/ReaderAppearanceSheet';
+import { ReaderBottomBar } from '../reader/ReaderBottomBar';
+import { ReaderSearchSheet } from '../reader/ReaderSearchSheet';
+import { ReaderSelectionToolbar } from '../reader/ReaderSelectionToolbar';
+import { ReaderTocSheet } from '../reader/ReaderTocSheet';
+import { ReaderTopBar } from '../reader/ReaderTopBar';
 import type { ReaderLocation, ReaderSelection, ReaderViewHandle, SearchHit, TocItem } from '../reader/types';
 
 export const Route = createFileRoute('/read/$bookId')({
@@ -134,23 +109,16 @@ function ReadPage() {
 
     (async () => {
       try {
-        let buffer: ArrayBuffer | null = null;
-        if (download && download.status === 'done') {
-          const file = await openDownloadedFile(download);
-          if (file) buffer = await file.arrayBuffer();
-        }
-        if (!buffer) {
-          if (!online || !sessionRef.current) {
-            throw new Error(`OFFLINE:${t('reader.loadErrorHelp')}`);
-          }
-          const blob = await fetchAuthorizedBlob(sessionRef.current, downloadUrl(sessionRef.current, item.id), {
-            signal: controller.signal,
-            onProgress: ({ loaded, total }) => {
-              if (!cancelled && total && total > 0) setSourceProgress(Math.min(1, loaded / total));
-            },
-          });
-          buffer = await blob.arrayBuffer();
-        }
+        const { data: buffer } = await loadBookBytes({
+          item,
+          download,
+          session: sessionRef.current,
+          online,
+          signal: controller.signal,
+          onProgress: ({ loaded, total }) => {
+            if (!cancelled && total && total > 0) setSourceProgress(Math.min(1, loaded / total));
+          },
+        });
         if (cancelled) return;
         const savedLocation = search.loc || progressMap.get(bookId)?.location || undefined;
         const savedPercent = progressMap.get(bookId)?.percent ?? item.serverPercent ?? 0;
@@ -158,8 +126,11 @@ function ReadPage() {
         setData(buffer);
       } catch (error) {
         if (cancelled) return;
-        const raw = error instanceof Error ? error.message : String(error);
-        setSourceError(raw.startsWith('OFFLINE:') ? raw.slice('OFFLINE:'.length) : raw);
+        if (error instanceof BookSourceError && error.code === 'offline') {
+          setSourceError(t('reader.loadErrorHelp'));
+        } else {
+          setSourceError(error instanceof Error ? error.message : String(error));
+        }
       } finally {
         if (!cancelled) setSourceLoading(false);
       }
@@ -715,516 +686,89 @@ function ReadPage() {
 
       {chrome && showReader && viewReady && (
         <>
-          <div
-            className='ob-reader-top'
-            data-no-tap
-            style={{
-              background: `linear-gradient(to bottom, ${theme.bg} 0%, ${theme.bg} 72%, transparent 100%)`,
-              color: theme.fg,
-            }}
-          >
-            <button type='button' className='ob-reader-btn' aria-label={t('reader.close')} onClick={closeReader}>
-              <ArrowLeft size={22} />
-            </button>
-            <span className='ob-reader-title'>{item.name}</span>
-            <button
-              type='button'
-              className={cn('ob-reader-btn', currentBookmark && 'text-[#f2b705]')}
-              aria-label={currentBookmark ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}
-              title={currentBookmark ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}
-              onClick={toggleBookmark}
-            >
-              {currentBookmark ? <BookmarkCheck size={21} /> : <Bookmark size={21} />}
-            </button>
-            <button
-              type='button'
-              className='ob-reader-btn'
-              aria-label={t('reader.toc')}
-              title={t('reader.toc')}
-              onClick={() => openSheet('toc')}
-            >
-              <ListTree size={21} />
-            </button>
-            {(format === 'epub' || format === 'pdf') && (
-              <button
-                type='button'
-                className='ob-reader-btn'
-                aria-label={t('reader.search')}
-                title={t('reader.search')}
-                onClick={() => openSheet('search')}
-              >
-                <Search size={21} />
-              </button>
-            )}
-            <button
-              type='button'
-              className='ob-reader-btn'
-              aria-label={t('reader.appearance')}
-              title={t('reader.appearance')}
-              onClick={() => openSheet('appearance')}
-            >
-              <Type size={21} />
-            </button>
-          </div>
-
-          <div
-            className='ob-reader-bottom'
-            data-no-tap
-            style={{
-              background: `linear-gradient(to top, ${theme.bg} 0%, ${theme.bg} 72%, transparent 100%)`,
-              color: theme.fg,
-            }}
-          >
-            <div className='flex items-center gap-2'>
-              <button
-                type='button'
-                className='ob-reader-btn'
-                aria-label={t('reader.prev')}
-                onClick={() => viewRef.current?.prev()}
-              >
-                <ChevronLeft size={22} />
-              </button>
-              <input
-                type='range'
-                min={0}
-                max={1000}
-                value={sliderValue}
-                aria-label={t('reader.jump')}
-                onChange={(event) => viewRef.current?.goToPercent(Number(event.currentTarget.value) / 1000)}
-                className='h-1.5 flex-1 cursor-pointer'
-                style={{ accentColor: theme.accent }}
-              />
-              <button
-                type='button'
-                className='ob-reader-btn'
-                aria-label={t('reader.next')}
-                onClick={() => viewRef.current?.next()}
-              >
-                <ChevronRight size={22} />
-              </button>
-            </div>
-            <div className='flex items-center justify-between gap-3 px-1 text-xs opacity-90'>
-              <span className='min-w-0 truncate'>{pageLabel}</span>
-              <span className='shrink-0'>
-                {t('reader.percent', { percent: Math.round((loc?.percent ?? 0) * 100) })}
-              </span>
-            </div>
-          </div>
+          <ReaderTopBar
+            title={item.name}
+            theme={theme}
+            hasBookmark={Boolean(currentBookmark)}
+            showSearch={format === 'epub' || format === 'pdf'}
+            onClose={closeReader}
+            onToggleBookmark={toggleBookmark}
+            onOpenToc={() => openSheet('toc')}
+            onOpenSearch={() => openSheet('search')}
+            onOpenAppearance={() => openSheet('appearance')}
+          />
+          <ReaderBottomBar
+            theme={theme}
+            sliderValue={sliderValue}
+            pageLabel={pageLabel}
+            percent={loc?.percent ?? 0}
+            onPrev={() => viewRef.current?.prev()}
+            onNext={() => viewRef.current?.next()}
+            onSeek={(percent) => viewRef.current?.goToPercent(percent)}
+          />
         </>
       )}
 
       {selection && !sheet && !noteDraft && (
-        <div
-          data-ob-selection-toolbar
-          className='absolute bottom-[92px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-[#1c1c1e]/95 px-1.5 py-1.5 text-white shadow-xl'
-        >
-          <button
-            type='button'
-            className='flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-white/10'
-            onClick={highlightSelection}
-          >
-            <Highlighter size={16} />
-            {t('reader.highlight')}
-          </button>
-          <button
-            type='button'
-            className='flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-white/10'
-            onClick={openNoteDraft}
-          >
-            <StickyNote size={16} />
-            {t('reader.addNote')}
-          </button>
-        </div>
+        <ReaderSelectionToolbar onHighlight={highlightSelection} onAddNote={openNoteDraft} />
       )}
 
-      <ReaderSheet open={sheet === 'toc'} title={t('reader.toc')} onClose={() => setSheet(null)}>
-        {toc.length === 0 ? (
-          <p className='py-4 text-sm text-[var(--muted)]'>{t('reader.tocEmpty')}</p>
-        ) : (
-          <VirtualList
-            items={toc}
-            estimateSize={42}
-            getKey={(entry, index) => `${entry.location}-${entry.depth}-${index}`}
-            className='max-h-[55dvh]'
-            scrollToIndex={sheet === 'toc' ? activeTocIndex : null}
-            renderItem={(entry, index) => {
-              const active = index === activeTocIndex;
-              return (
-                <button
-                  type='button'
-                  aria-current={active ? 'true' : undefined}
-                  className={cn(
-                    'flex w-full items-start gap-2 rounded-lg py-2 pr-2 text-left text-sm transition',
-                    active ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]' : 'hover:bg-[var(--default)]',
-                    entry.depth > 0 && !active && 'text-[var(--foreground)]/85',
-                  )}
-                  style={{ paddingLeft: 8 + entry.depth * 16 }}
-                  onClick={() => {
-                    viewRef.current?.goTo(entry.location);
-                    setSheet(null);
-                  }}
-                >
-                  <span
-                    className={cn(
-                      'mt-0.5 w-7 shrink-0 text-right text-xs tabular-nums',
-                      active ? 'text-[var(--accent)]' : 'text-[var(--muted)]',
-                    )}
-                  >
-                    {entry.page ?? ''}
-                  </span>
-                  {entry.depth > 0 && (
-                    <span className='mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-35' />
-                  )}
-                  <span className='min-w-0 flex-1 break-words'>{entry.label}</span>
-                </button>
-              );
-            }}
-          />
-        )}
-      </ReaderSheet>
+      <ReaderTocSheet
+        open={sheet === 'toc'}
+        onClose={() => setSheet(null)}
+        toc={toc}
+        activeIndex={activeTocIndex}
+        onSelect={(location) => {
+          viewRef.current?.goTo(location);
+          setSheet(null);
+        }}
+      />
 
-      <ReaderSheet open={sheet === 'search'} title={t('reader.search')} onClose={closeSearch}>
-        <div className='flex gap-2'>
-          <input
-            type='search'
-            value={searchQuery}
-            placeholder={t('reader.searchPlaceholder')}
-            onChange={(event) => setSearchQuery(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') runSearch();
-            }}
-            className='h-10 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--field-background)] px-3 text-base outline-none focus:border-[var(--accent)]'
-          />
-          <Button onClick={runSearch} loading={searching}>
-            {t('common.search')}
-          </Button>
-        </div>
-        <div className='mt-3 flex flex-col gap-1'>
-          {searching && (
-            <p className='flex items-center gap-2 py-2 text-sm text-[var(--muted)]'>
-              <LoaderCircle size={15} className='ob-spin' />
-              {t('reader.searching')}
-            </p>
-          )}
-          {searchDone && searchResults.length === 0 && !searching && (
-            <p className='py-2 text-sm text-[var(--muted)]'>{t('reader.searchEmpty')}</p>
-          )}
-          {searchResults.length > 0 && (
-            <p className='pb-1 text-xs text-[var(--muted)]'>
-              {t('reader.searchResults', { count: searchResults.length })}
-            </p>
-          )}
-          {searchResults.length > 0 && (
-            <VirtualList
-              items={searchResults}
-              estimateSize={86}
-              getKey={(hit, index) => `${hit.location}-${index}`}
-              className='max-h-[50dvh]'
-              renderItem={(hit) => (
-                <button
-                  type='button'
-                  className='w-full rounded-xl px-2.5 py-2 text-left hover:bg-[var(--default)]'
-                  onClick={() => {
-                    viewRef.current?.goTo(hit.location);
-                    setSheet(null);
-                  }}
-                >
-                  <div className='mb-1 text-[11px] font-semibold text-[var(--muted)]'>
-                    {hit.chapter ?? ''}
-                    {hit.page ? ` · ${t('book.pageLabel', { page: hit.page })}` : ''}
-                  </div>
-                  <div className='text-sm leading-snug'>
-                    {hit.before}
-                    <mark className='rounded bg-[var(--accent-soft)] px-0.5 font-semibold text-[var(--accent)]'>
-                      {hit.match}
-                    </mark>
-                    {hit.after}
-                  </div>
-                </button>
-              )}
-            />
-          )}
-        </div>
-      </ReaderSheet>
+      <ReaderSearchSheet
+        open={sheet === 'search'}
+        onClose={closeSearch}
+        query={searchQuery}
+        onQueryChange={setSearchQuery}
+        searching={searching}
+        searchDone={searchDone}
+        results={searchResults}
+        onSearch={runSearch}
+        onSelect={(location) => {
+          viewRef.current?.goTo(location);
+          setSheet(null);
+        }}
+      />
 
-      <ReaderSheet open={sheet === 'annotations'} title={t('book.annotations')} onClose={() => setSheet(null)}>
-        {bookmarks.length === 0 && marks.length === 0 ? (
-          <p className='py-4 text-sm text-[var(--muted)]'>{t('book.noAnnotations')}</p>
-        ) : (
-          <div className='flex flex-col gap-4'>
-            <div>
-              <h3 className='mb-1 text-xs font-bold uppercase tracking-wide text-[var(--muted)]'>
-                {t('reader.bookmarks')}
-              </h3>
-              {bookmarks.length === 0 ? (
-                <p className='text-sm text-[var(--muted)]'>{t('reader.noBookmarks')}</p>
-              ) : (
-                <VirtualList
-                  items={bookmarks}
-                  estimateSize={72}
-                  getKey={(row) => row.id}
-                  className='max-h-[26dvh]'
-                  renderItem={(row) => (
-                    <AnnotationItem
-                      row={row}
-                      onOpen={() => {
-                        viewRef.current?.goTo(row.location);
-                        setSheet(null);
-                      }}
-                      onDelete={() => removeAnnotation(row.id, sessionRef.current)}
-                    />
-                  )}
-                />
-              )}
-            </div>
-            <div>
-              <h3 className='mb-1 text-xs font-bold uppercase tracking-wide text-[var(--muted)]'>
-                {t('reader.highlights')}
-              </h3>
-              {marks.length === 0 ? (
-                <p className='text-sm text-[var(--muted)]'>{t('reader.noHighlights')}</p>
-              ) : (
-                <VirtualList
-                  items={marks}
-                  estimateSize={120}
-                  getKey={(row) => row.id}
-                  className='max-h-[32dvh]'
-                  renderItem={(row) => (
-                    <AnnotationItem
-                      row={row}
-                      onOpen={() => {
-                        viewRef.current?.goTo(row.location);
-                        setSheet(null);
-                      }}
-                      onDelete={() => removeAnnotation(row.id, sessionRef.current)}
-                    />
-                  )}
-                />
-              )}
-            </div>
-          </div>
-        )}
-      </ReaderSheet>
+      <ReaderAnnotationsSheet
+        open={sheet === 'annotations'}
+        onClose={() => setSheet(null)}
+        bookmarks={bookmarks}
+        marks={marks}
+        onOpen={(row) => {
+          viewRef.current?.goTo(row.location);
+          setSheet(null);
+        }}
+        onDelete={(row) => removeAnnotation(row.id, sessionRef.current)}
+      />
 
-      <ReaderSheet open={sheet === 'appearance'} title={t('reader.appearance')} onClose={() => setSheet(null)} wide>
-        <div className='flex flex-col gap-4'>
-          <div>
-            <div className='mb-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]'>
-              {t('reader.theme')}
-            </div>
-            <div className='grid grid-cols-3 gap-2 sm:grid-cols-6'>
-              {(Object.keys(READER_THEMES) as ReaderThemeId[]).map((id) => {
-                const colors = READER_THEMES[id];
-                const label = t(
-                  id === 'original'
-                    ? 'reader.themeOriginal'
-                    : id === 'paper'
-                      ? 'reader.themePaper'
-                      : id === 'sepia'
-                        ? 'reader.themeSepia'
-                        : id === 'bold'
-                          ? 'reader.themeBold'
-                          : id === 'quiet'
-                            ? 'reader.themeQuiet'
-                            : 'reader.themeNight',
-                );
-                return (
-                  <button
-                    key={id}
-                    type='button'
-                    onClick={() => updateReader({ theme: id })}
-                    className={cn(
-                      'flex flex-col items-center gap-1.5 rounded-xl border-2 p-2 text-xs font-medium transition',
-                      settings.theme === id
-                        ? 'border-[var(--accent)]'
-                        : 'border-transparent hover:border-[var(--border)]',
-                    )}
-                  >
-                    <span
-                      className='flex h-12 w-full items-center justify-center rounded-lg text-sm font-semibold'
-                      style={{ background: colors.bg, color: colors.fg }}
-                    >
-                      Aa
-                    </span>
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {format === 'epub' && (
-            <>
-              <div>
-                <div className='mb-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]'>
-                  {t('reader.font')}
-                </div>
-                <SegmentedControl
-                  data={[
-                    { value: 'publisher', label: t('reader.fontPublisher') },
-                    { value: 'serif', label: t('reader.fontSerif') },
-                    { value: 'sans', label: t('reader.fontSans') },
-                    { value: 'mono', label: t('reader.fontMono') },
-                  ]}
-                  value={settings.font}
-                  onChange={(value: ReaderFontId) => updateReader({ font: value })}
-                />
-              </div>
-              <RangeRow label={`${t('reader.fontSize')} · ${settings.fontSize}%`}>
-                <input
-                  type='range'
-                  min={80}
-                  max={180}
-                  step={5}
-                  value={settings.fontSize}
-                  onChange={(event) => updateReader({ fontSize: Number(event.currentTarget.value) })}
-                  className='h-2 w-full cursor-pointer accent-[var(--accent)]'
-                />
-              </RangeRow>
-              <RangeRow label={`${t('reader.lineHeight')} · ${settings.lineHeight.toFixed(2)}`}>
-                <input
-                  type='range'
-                  min={1.2}
-                  max={2.2}
-                  step={0.05}
-                  value={settings.lineHeight}
-                  onChange={(event) => updateReader({ lineHeight: Number(event.currentTarget.value) })}
-                  className='h-2 w-full cursor-pointer accent-[var(--accent)]'
-                />
-              </RangeRow>
-              <RangeRow label={`${t('reader.margin')} · ${settings.margin}px`}>
-                <input
-                  type='range'
-                  min={8}
-                  max={64}
-                  step={4}
-                  value={settings.margin}
-                  onChange={(event) => updateReader({ margin: Number(event.currentTarget.value) })}
-                  className='h-2 w-full cursor-pointer accent-[var(--accent)]'
-                />
-              </RangeRow>
-              <div className='flex items-center justify-between gap-4'>
-                <span className='text-sm font-medium'>{t('reader.flow')}</span>
-                <SegmentedControl
-                  className='w-[220px]'
-                  data={[
-                    { value: 'paged', label: t('reader.flowPaged') },
-                    { value: 'scrolled', label: t('reader.flowScrolled') },
-                  ]}
-                  value={settings.flow}
-                  onChange={(value: 'paged' | 'scrolled') => updateReader({ flow: value })}
-                />
-              </div>
-              <div className='flex items-center justify-between gap-4'>
-                <span className='text-sm font-medium'>{t('reader.justify')}</span>
-                <Switch
-                  aria-label={t('reader.justify')}
-                  checked={settings.justify}
-                  onChange={(value: boolean) => updateReader({ justify: value })}
-                />
-              </div>
-            </>
-          )}
-
-          {(format === 'pdf' || format === 'cbz' || format === 'cbr') && (
-            <>
-              <div className='flex items-center justify-between gap-4'>
-                <span className='text-sm font-medium'>{t('reader.fit')}</span>
-                <SegmentedControl
-                  className='w-[220px]'
-                  data={[
-                    { value: 'page', label: t('reader.fitPage') },
-                    { value: 'width', label: t('reader.fitWidth') },
-                  ]}
-                  value={settings.fit}
-                  onChange={(value: 'page' | 'width') => updateReader({ fit: value })}
-                />
-              </div>
-              <div className='flex items-center justify-between gap-4'>
-                <span className='text-sm font-medium'>{t('reader.zoomIn')}</span>
-                <div className='flex gap-2'>
-                  <Button variant='default' onClick={() => viewRef.current?.zoomOut()} aria-label={t('reader.zoomOut')}>
-                    <Minus size={16} />
-                  </Button>
-                  <Button variant='default' onClick={() => viewRef.current?.zoomIn()} aria-label={t('reader.zoomIn')}>
-                    <Plus size={16} />
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-
-          {format === 'cbz' || format === 'cbr' ? (
-            <>
-              <div className='flex items-center justify-between gap-4'>
-                <span className='text-sm font-medium'>{t('reader.spread')}</span>
-                <Switch
-                  aria-label={t('reader.spread')}
-                  checked={settings.spread}
-                  onChange={(value: boolean) => updateReader({ spread: value })}
-                />
-              </div>
-              <div className='flex items-center justify-between gap-4'>
-                <span className='text-sm font-medium'>{t('reader.rtl')}</span>
-                <Switch
-                  aria-label={t('reader.rtl')}
-                  checked={settings.rtl}
-                  onChange={(value: boolean) => updateReader({ rtl: value })}
-                />
-              </div>
-            </>
-          ) : (
-            <div className='flex items-center justify-between gap-4'>
-              <span className='text-sm font-medium'>{t('reader.dim')}</span>
-              <Switch
-                aria-label={t('reader.dim')}
-                checked={settings.dim}
-                onChange={(value: boolean) => updateReader({ dim: value })}
-              />
-            </div>
-          )}
-        </div>
-      </ReaderSheet>
+      <ReaderAppearanceSheet
+        open={sheet === 'appearance'}
+        onClose={() => setSheet(null)}
+        settings={settings}
+        format={format}
+        onUpdate={updateReader}
+        onZoomIn={() => viewRef.current?.zoomIn()}
+        onZoomOut={() => viewRef.current?.zoomOut()}
+      />
 
       {noteDraft && (
-        <div className='fixed inset-0 z-[90] flex items-end justify-center sm:items-center'>
-          <button
-            type='button'
-            aria-label={t('common.close')}
-            className='absolute inset-0 bg-black/50'
-            onClick={() => setNoteDraft(null)}
-          />
-          <div className='ob-sheet-panel relative z-10 w-full rounded-b-none rounded-t-[22px] p-4 sm:max-w-[480px] sm:rounded-[22px]'>
-            <h2 className='text-base font-bold'>{t('reader.addNote')}</h2>
-            <p className='mt-2 line-clamp-4 rounded-xl bg-[var(--default)] px-3 py-2 text-sm'>
-              {noteDraft.selection.text}
-            </p>
-            <Textarea
-              className='mt-3'
-              minRows={3}
-              placeholder={t('reader.notePlaceholder')}
-              value={noteDraft.text}
-              autoFocus
-              onChange={(event: any) => setNoteDraft({ ...noteDraft, text: event.currentTarget.value })}
-            />
-            <div className='mt-3 flex justify-end gap-2'>
-              <Button variant='default' onClick={() => setNoteDraft(null)}>
-                {t('common.cancel')}
-              </Button>
-              <Button onClick={saveNote}>{t('common.save')}</Button>
-            </div>
-          </div>
-        </div>
+        <NoteDraftSheet
+          draft={noteDraft}
+          onChange={(text) => setNoteDraft({ ...noteDraft, text })}
+          onCancel={() => setNoteDraft(null)}
+          onSave={saveNote}
+        />
       )}
-    </div>
-  );
-}
-
-function RangeRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className='flex flex-col gap-2'>
-      <span className='text-sm font-medium'>{label}</span>
-      {children}
     </div>
   );
 }

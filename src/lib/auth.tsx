@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { clearBookSourceCache } from './bookSource';
 import { getDb, wipeLocalData } from './db';
 import { checkDownloadsIntegrity } from './downloads';
 import * as jf from './jellyfin/client';
@@ -100,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     jf.writeSession(null);
+    clearBookSourceCache();
     const db = getDb();
     await wipeLocalData(db);
     const files = await listBookFiles();

@@ -1,7 +1,17 @@
 import ePub from 'epubjs';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { AnnotationRow } from '../lib/db';
-import type { ReaderSettings, ReaderThemeColors } from '../lib/settings';
+import {
+  epubSpineSections,
+  findInEpubSection,
+  forEachEpubContent,
+  loadEpubSection,
+  registerEpubSanitizer,
+  repaginateEpubViews,
+  unloadEpubSection,
+} from './epubInternals';
+import { sanitizeEpubDocument } from './epubSanitize';
+import { applyEpubContentStyles } from './epubStyles';
 import type { ReaderViewHandle, ReaderViewProps, SearchHit, TocItem } from './types';
 
 const HIGHLIGHT_DEFAULT = '#f2b705';
@@ -32,134 +42,6 @@ function findTocForHref(toc: TocItem[], href: string | undefined | null): TocIte
     if (!partial && (target.endsWith(`/${itemHref}`) || itemHref.endsWith(`/${target}`))) partial = item;
   }
   return partial;
-}
-
-function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
-  const font =
-    settings.font === 'publisher'
-      ? null
-      : (() => {
-          switch (settings.font) {
-            case 'serif':
-              return "Georgia, 'Iowan Old Style', 'Times New Roman', serif";
-            case 'sans':
-              return "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
-            case 'mono':
-              return "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
-            default:
-              return null;
-          }
-        })();
-  const textAlign = settings.justify ? 'justify' : 'start';
-  const textAlignLast = settings.justify ? 'start' : 'auto';
-  const hyphens = settings.justify ? 'auto' : 'manual';
-  return `
-    html, body { background: ${theme.bg} !important; color: ${theme.fg} !important; }
-    html { font-size: ${settings.fontSize}% !important; }
-    body {
-      font-size: 1rem !important;
-      line-height: ${settings.lineHeight} !important;
-      text-align: start !important;
-      padding-left: ${settings.margin}px !important;
-      padding-right: ${settings.margin}px !important;
-      ${settings.flow === 'scrolled' ? 'max-width: 760px !important; margin-left: auto !important; margin-right: auto !important;' : ''}
-      ${theme.bold ? 'font-weight: 600 !important;' : ''}
-      box-sizing: border-box;
-    }
-    body p:not([data-ob-align-preserve]),
-    body div:not([data-ob-align-preserve]),
-    body li:not([data-ob-align-preserve]),
-    body dd:not([data-ob-align-preserve]),
-    body dt:not([data-ob-align-preserve]),
-    body blockquote:not([data-ob-align-preserve]) {
-      text-align: ${textAlign} !important;
-      text-align-last: ${textAlignLast} !important;
-      -webkit-hyphens: ${hyphens};
-      hyphens: ${hyphens};
-      word-break: ${settings.justify ? 'break-word' : 'normal'};
-    }
-    ${font ? `body, body *:not(code):not(pre):not(kbd):not(samp) { font-family: ${font} !important; }` : ''}
-    a, a * { color: ${theme.accent} !important; }
-    img, svg, video { max-width: 100% !important; height: auto !important; }
-    pre, code { white-space: pre-wrap !important; word-break: break-word; }
-    ::selection { background: ${theme.accent}55; }
-  `;
-}
-
-// Remember prose that the publisher centred/right-aligned (titles, captions, verses)
-// before our reader styles override text alignment, so justification/ragged-right
-// only affects normal paragraphs.
-function markPublisherAlignment(contents: any): void {
-  try {
-    const doc: Document = contents.document;
-    const win: Window | undefined = contents.window ?? doc?.defaultView ?? undefined;
-    if (!doc?.documentElement || !win || doc.documentElement.dataset.obAlignmentMarked) return;
-    for (const element of Array.from(doc.querySelectorAll('p, div, li, dd, dt, blockquote'))) {
-      const align = win.getComputedStyle(element).textAlign;
-      if (align === 'center' || align === 'right' || align === 'end') {
-        element.setAttribute('data-ob-align-preserve', align);
-      }
-    }
-    doc.documentElement.dataset.obAlignmentMarked = '1';
-  } catch {
-    // Best-effort; alignment overrides still work for everything else.
-  }
-}
-
-function applyContentStyles(contents: any, settings: ReaderSettings, theme: ReaderThemeColors): void {
-  try {
-    const doc: Document = contents.document;
-    if (!doc?.head) return;
-    markPublisherAlignment(contents);
-    let style = doc.getElementById('openbook-reader-style') as HTMLStyleElement | null;
-    if (!style) {
-      style = doc.createElement('style');
-      style.id = 'openbook-reader-style';
-      doc.head.appendChild(style);
-    }
-    style.textContent = styleCss(settings, theme);
-  } catch {
-    // The content document can be detached mid-navigation.
-  }
-}
-
-const EPUB_CSP =
-  "default-src 'none'; script-src 'none'; worker-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; style-src 'unsafe-inline' file: data: blob: https: http:; img-src file: data: blob: https: http:; font-src file: data: blob: https: http:; media-src file: data: blob: https: http:;";
-
-// We enable the sandbox's allow-scripts flag solely so WebKit/iOS delivers events to
-// listeners attached to the iframe window (without it, sandboxed content is isolated from
-// parent-attached listeners and taps stop working after the first one). To keep EPUB content
-// unable to run code, strip anything executable and inject a restrictive CSP.
-function sanitizeEpubDocument(doc: Document): void {
-  try {
-    if (!doc?.documentElement) return;
-    for (const element of Array.from(doc.querySelectorAll('script, iframe, frame, object, embed, applet'))) {
-      element.remove();
-    }
-    for (const meta of Array.from(doc.querySelectorAll('meta[http-equiv]'))) {
-      if (/refresh/i.test(meta.getAttribute('http-equiv') ?? '')) meta.remove();
-    }
-    for (const element of Array.from(doc.querySelectorAll('*'))) {
-      for (const attr of Array.from(element.attributes)) {
-        const name = attr.name.toLowerCase();
-        if (name.startsWith('on')) {
-          element.removeAttributeNode(attr);
-        } else if (
-          /^(?:href|src|xlink:href|poster|action|formaction|data|codebase)$/.test(name) &&
-          /^\s*(?:javascript|vbscript|data:text\/html)/i.test(attr.value)
-        ) {
-          element.removeAttributeNode(attr);
-        }
-      }
-    }
-    const head = doc.head ?? doc.getElementsByTagName('head')[0] ?? doc.documentElement;
-    const csp = doc.createElement('meta');
-    csp.setAttribute('http-equiv', 'Content-Security-Policy');
-    csp.setAttribute('content', EPUB_CSP);
-    head.insertBefore(csp, head.firstChild);
-  } catch {
-    // Sanitising is best-effort; the CSP still blocks scripts in the rendered document.
-  }
 }
 
 interface EpubViewProps extends ReaderViewProps {
@@ -288,11 +170,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         await book.ready;
         if (disposed) return;
 
-        try {
-          book.spine?.hooks?.content?.register(sanitizeEpubDocument);
-        } catch {
-          // Older epub.js builds may expose hooks differently.
-        }
+        registerEpubSanitizer(book, sanitizeEpubDocument);
 
         const nav = await book.loaded.navigation;
         tocRef.current = flattenToc(nav?.toc ?? []);
@@ -316,7 +194,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         }
 
         rendition.hooks.content.register((contents: any) => {
-          applyContentStyles(contents, settingsRef.current, themeRef.current);
+          applyEpubContentStyles(contents, settingsRef.current, themeRef.current);
           try {
             const doc = contents.document as Document;
             // Window-level capture listeners are more reliable in sandboxed iframes on iOS Safari.
@@ -542,24 +420,8 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
   useEffect(() => {
     const rendition = renditionRef.current;
     if (!rendition) return;
-    try {
-      rendition.getContents().forEach((contents: any) => {
-        applyContentStyles(contents, settings, theme);
-      });
-      const manager = (rendition as any).manager;
-      const views = manager?.views?._views ?? manager?.views;
-      if (Array.isArray(views)) {
-        for (const view of views) {
-          try {
-            view?.expand?.();
-          } catch {
-            // Ignore a view that is mid-teardown.
-          }
-        }
-      }
-    } catch {
-      // No sections mounted yet.
-    }
+    forEachEpubContent(rendition, (contents) => applyEpubContentStyles(contents, settings, theme));
+    repaginateEpubViews(rendition);
   }, [settings, theme, ready]);
 
   // Reading direction changes.
@@ -667,16 +529,16 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         const needle = text.toLowerCase();
         let total = 0;
         try {
-          const sections = book.spine?.spineItems ?? [];
+          const sections = epubSpineSections(book);
           for (const section of sections) {
             if (searchTokenRef.current !== token) return;
             try {
-              await section.load(book.load.bind(book));
+              await loadEpubSection(book, section);
               if (searchTokenRef.current !== token) {
-                section.unload();
+                unloadEpubSection(section);
                 return;
               }
-              const found: Array<{ cfi: string; excerpt: string }> = section.find(text) ?? [];
+              const found = findInEpubSection(section, text);
               const batch: SearchHit[] = [];
               for (const hit of found) {
                 if (total >= 80) break;
@@ -694,15 +556,11 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
                 });
                 total += 1;
               }
-              section.unload();
+              unloadEpubSection(section);
               if (batch.length > 0) callbacksRef.current.onSearchResults?.(token, batch, false);
               if (total >= 80) break;
             } catch {
-              try {
-                section.unload();
-              } catch {
-                // Ignore.
-              }
+              unloadEpubSection(section);
             }
           }
           if (searchTokenRef.current === token) callbacksRef.current.onSearchResults?.(token, [], true);
@@ -717,13 +575,13 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         searchTokenRef.current = -1;
       },
       clearSelection() {
-        try {
-          renditionRef.current?.getContents?.().forEach((contents: any) => {
+        forEachEpubContent(renditionRef.current, (contents) => {
+          try {
             contents.window.getSelection()?.removeAllRanges();
-          });
-        } catch {
-          // Ignore.
-        }
+          } catch {
+            // Ignore.
+          }
+        });
       },
       zoomIn() {
         // EPUB text scale is controlled through font size.

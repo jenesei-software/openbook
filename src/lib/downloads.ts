@@ -1,7 +1,7 @@
 import { type DownloadRow, getDb, type ItemRow, wait } from './db';
 import * as jf from './jellyfin/client';
 import { extensionFor } from './jellyfin/types';
-import { bookFileName, deleteBookFile, hasBookFile, listBookFiles, openBookWritable, readBookFile } from './opfs';
+import { bookFileName, deleteBookFile, hasBookFile, listBookFiles, openBookWritable } from './opfs';
 
 const active = new Map<string, AbortController>();
 
@@ -171,10 +171,6 @@ export async function checkDownloadsIntegrity(): Promise<void> {
       updateRow(row.itemId, { checkedAt: Date.now() });
     }
   }
-}
-
-export async function openDownloadedFile(row: DownloadRow): Promise<File | null> {
-  return readBookFile(row.fileName);
 }
 
 export async function downloadIsOutdated(row: DownloadRow, item: ItemRow | undefined): Promise<boolean> {

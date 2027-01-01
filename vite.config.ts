@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginUpdateIcons } from '@jenesei-software/jenesei-plugin-vite';
@@ -12,9 +12,54 @@ const appVersion = (JSON.parse(readFileSync(path.resolve(appDirectory, 'package.
   .version;
 const iconsDirectory = path.resolve(appDirectory, 'public/assets/icons');
 const publicDirectory = path.resolve(appDirectory, 'public');
+const iconSourceFile = path.resolve(appDirectory, 'resources/icon.svg');
+const swTemplateFile = path.resolve(appDirectory, 'resources/sw.template.js');
 const appleTouchSize = 180;
 const iconSizes = [57, 64, 72, 76, 114, 120, 144, 152, 180, 192, 256, 384, 512];
 const faviconSizes = [16, 32, 48];
+
+/** Copies the SVG icon into the generated icons directory so /assets/icons/icon.svg always exists. */
+function pwaAssetsPlugin(): Plugin {
+  const copyIcon = () => {
+    mkdirSync(iconsDirectory, { recursive: true });
+    copyFileSync(iconSourceFile, path.join(iconsDirectory, 'icon.svg'));
+  };
+  return {
+    name: 'openbook-pwa-assets',
+    buildStart() {
+      copyIcon();
+    },
+    configureServer() {
+      copyIcon();
+    },
+  };
+}
+
+/** Emits a versioned service worker that precaches the built shell and all hashed assets. */
+function pwaServiceWorkerPlugin(): Plugin {
+  return {
+    name: 'openbook-pwa-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const bundleFiles = Object.keys(bundle)
+        .filter((fileName) => fileName !== 'index.html' && fileName !== '404.html' && !fileName.endsWith('.map'))
+        .sort();
+      const precache = [
+        './',
+        ...bundleFiles.map((fileName) => `./${fileName}`),
+        './manifest.webmanifest',
+        './favicon.ico',
+        './assets/icons/icon.svg',
+        './assets/icons/icon-192x192.png',
+        './assets/icons/icon-512x512.png',
+      ];
+      const source = readFileSync(swTemplateFile, 'utf8')
+        .replaceAll('__CACHE_VERSION__', appVersion)
+        .replace('__PRECACHE_MANIFEST__', JSON.stringify([...new Set(precache)], null, 2));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
 
 /** Copies index.html to 404.html so deep links work on static hosts like GitHub Pages. */
 function spaFallbackPlugin(): Plugin {
@@ -42,12 +87,14 @@ export default defineConfig({
       generatedRouteTree: 'src/routeTree.gen.ts',
     }),
     react(),
-    // Favicon/PWA icons and manifest are generated on build from public/assets/icons/icon.svg.
+    pwaAssetsPlugin(),
+    // Favicon/PWA icons and manifest are generated on build from resources/icon.svg.
+    // Generated files in public/ are ignored by git and recreated by this plugin on dev/build.
     // Icons and favicon are transparent (background only in manifest background_color), except
     // apple-touch-icon 180x180: iOS fills transparency with black, so it is opaque (#F7F3EC)
     // and excluded from the manifest. Manifest URLs are relative so GitHub Pages subpaths work.
     pluginUpdateIcons({
-      pathInputFile: path.join(iconsDirectory, 'icon.svg'),
+      pathInputFile: iconSourceFile,
       pathOutputDirectory: iconsDirectory,
       pathFaviconOutputDirectory: publicDirectory,
       prefix: 'icon',
@@ -79,6 +126,7 @@ export default defineConfig({
         faviconInManifest: false,
       },
     }),
+    pwaServiceWorkerPlugin(),
     spaFallbackPlugin(),
   ],
   resolve: {

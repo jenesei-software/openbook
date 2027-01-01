@@ -160,6 +160,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className='min-h-screen bg-[var(--background)] text-[var(--foreground)]'>
+      <div
+        key={`${appearance.theme}-${appearance.themePreset}-${appearance.primaryColor}`}
+        className='ob-status-tint'
+        style={{ backgroundColor: 'var(--background)' }}
+        aria-hidden='true'
+      />
       <aside className='ob-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[var(--separator)] bg-[var(--background-secondary)] p-3 sm:flex'>
         <Link to='/' className='flex items-center gap-2 rounded-xl px-2 py-2'>
           <span className='flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]'>

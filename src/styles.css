@@ -412,6 +412,25 @@ html[data-preset="tinted"][data-theme="dark"] {
   overflow: hidden;
 }
 
+/* iOS 26+ fixed status bar tint: a full-width fixed box at the very top gives WebKit a colour
+   extension to paint behind the status bar (and removes its scroll-edge blur). It stays invisible
+   because the background is clipped to empty text; only its computed background-color matters. */
+.ob-status-tint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2147483647;
+  height: 11px;
+  pointer-events: none;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  overflow: hidden;
+}
+
 /* Reader */
 .ob-reader {
   position: fixed;

@@ -1,5 +1,5 @@
 ﻿import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
-import { Button, cn, SegmentedControl, Switch, Textarea } from '@ui/core';
+import { Button, cn, Loader, SegmentedControl, Switch, Textarea } from '@ui/core';
 import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -341,7 +341,7 @@ function ReadPage() {
     return (
       <div className='ob-reader items-center justify-center bg-[var(--background)] p-6 text-[var(--foreground)]'>
         <div className='flex max-w-sm flex-col items-center gap-3 text-center'>
-          <LoaderCircle size={26} className='ob-spin' />
+          <Loader size='lg' color='current' />
           <Button variant='default' onClick={() => void navigate({ to: '/library' })}>
             <ArrowLeft size={16} />
             {t('library.title')}
@@ -509,11 +509,12 @@ function ReadPage() {
 
   return (
     <div className='ob-reader' style={{ background: theme.bg, color: theme.fg }}>
+      <div key={theme.bg} className='ob-status-tint' style={{ backgroundColor: theme.bg }} aria-hidden='true' />
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tap zones turn pages and toggle reader chrome */}
       <div className='ob-reader-stage' style={{ background: theme.bg }} onClick={handleStageClick}>
         {sourceLoading && (
           <div className='flex h-full w-full flex-col items-center justify-center gap-3' style={{ color: theme.fg }}>
-            <LoaderCircle size={28} className='ob-spin' />
+            <Loader size='lg' color='current' />
             <span className='text-sm opacity-80'>
               {t('reader.loading')}
               {sourceProgress !== null ? ` ${Math.round(sourceProgress * 100)}%` : ''}

@@ -436,7 +436,11 @@ function LibraryPage() {
 
       <div ref={wrapperRef} className='w-full'>
         {rows.length === 0 ? (
-          <StateView icon={!grouped && isRootView ? <Folder size={26} /> : <Search size={26} />} title={emptyTitle} />
+          <StateView
+            icon={!grouped && isRootView ? <Folder size={26} /> : <Search size={26} />}
+            title={emptyTitle}
+            minHeight='calc(100dvh - 290px)'
+          />
         ) : (
           <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
             {rowVirtualizer.getVirtualItems().map((virtualRow) => {

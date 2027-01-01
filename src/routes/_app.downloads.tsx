@@ -297,7 +297,7 @@ function DownloadsPage() {
       </div>
 
       {!hasAny ? (
-        <StateView icon={<Download size={26} />} title={t('downloads.empty')} />
+        <StateView icon={<Download size={26} />} title={t('downloads.empty')} minHeight='calc(100dvh - 290px)' />
       ) : (
         <>
           {active.length > 0 && (

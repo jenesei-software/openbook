@@ -482,15 +482,57 @@ function ReadPage() {
   };
 
   const handleStageClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (printMode === 'epub' || sheet || noteDraft) return;
+    if (sheet || noteDraft) return;
     const target = event.target as HTMLElement | null;
     if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.closest('button'))) return;
-    const rect = event.currentTarget.getBoundingClientRect();
+    const stage = event.currentTarget;
+    const rect = stage.getBoundingClientRect();
     const relative = (event.clientX - rect.left) / Math.max(1, rect.width);
     // Controls visible: a tap on the page only hides them. Hidden: edges turn pages, middle shows controls.
     if (chrome) {
       handleToggleChrome();
       return;
+    }
+    // EPUB clicks inside the book iframe are handled by EpubView itself; here we only see
+    // clicks on the margins around the book (e.g. the desktop gutters next to the 860px column).
+    if (printMode === 'epub') {
+      if (settings.flow !== 'paged') {
+        handleToggleChrome();
+        return;
+      }
+      const bookRect = stage.querySelector('.ob-epub')?.getBoundingClientRect();
+      if (bookRect) {
+        if (event.clientX < bookRect.left) {
+          viewRef.current?.prev();
+          return;
+        }
+        if (event.clientX > bookRect.right) {
+          viewRef.current?.next();
+          return;
+        }
+      }
+    } else {
+      // For PDF/comics, clicks on the page itself bubble here too; a click in the empty
+      // margin beside the page should always turn the page, regardless of the 75% threshold.
+      const pages = stage.querySelectorAll<HTMLElement>('.ob-pdf-page, .ob-comic-page');
+      let pageLeft = Number.POSITIVE_INFINITY;
+      let pageRight = Number.NEGATIVE_INFINITY;
+      for (const page of pages) {
+        const box = page.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) continue;
+        pageLeft = Math.min(pageLeft, box.left);
+        pageRight = Math.max(pageRight, box.right);
+      }
+      if (Number.isFinite(pageLeft)) {
+        if (event.clientX < pageLeft) {
+          viewRef.current?.prev();
+          return;
+        }
+        if (event.clientX > pageRight) {
+          viewRef.current?.next();
+          return;
+        }
+      }
     }
     if (relative < 0.25) viewRef.current?.prev();
     else if (relative > 0.75) viewRef.current?.next();

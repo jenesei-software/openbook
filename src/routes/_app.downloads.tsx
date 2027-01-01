@@ -356,44 +356,37 @@ function DownloadsPage() {
               ) : (
                 <div
                   key={row.key}
-                  className='grid items-start gap-x-3 pb-5'
+                  className='ob-downloads-grid pb-5'
                   style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
                 >
-                  {(() => {
-                    const reserveMeta = row.entries.some(
-                      (entry) =>
-                        (entry.kind === 'download' || entry.kind === 'cache') && itemMeta(entry.item).length > 0,
-                    );
-                    return row.entries.map((entry) =>
-                      entry.kind === 'download' ? (
-                        <DownloadGridCard
-                          key={entry.row.itemId}
-                          entry={entry}
-                          reserveMeta={reserveMeta}
-                          online={online}
-                          onUpdate={() => void startUpdate(entry.row)}
-                          onRemove={() => confirmRemove(entry.row)}
-                          t={t}
-                        />
-                      ) : entry.kind === 'cache' ? (
-                        <CacheGridCard
-                          key={entry.item.id}
-                          item={entry.item}
-                          onRemove={() => removeBookFromCache(entry.item)}
-                          t={t}
-                        />
-                      ) : (
-                        <IssueGridCard
-                          key={entry.row.itemId}
-                          entry={entry}
-                          online={online}
-                          onRetry={() => void startUpdate(entry.row)}
-                          onRemove={() => removeOne(entry.row)}
-                          t={t}
-                        />
-                      ),
-                    );
-                  })()}
+                  {row.entries.map((entry) =>
+                    entry.kind === 'download' ? (
+                      <DownloadGridCard
+                        key={entry.row.itemId}
+                        entry={entry}
+                        online={online}
+                        onUpdate={() => void startUpdate(entry.row)}
+                        onRemove={() => confirmRemove(entry.row)}
+                        t={t}
+                      />
+                    ) : entry.kind === 'cache' ? (
+                      <CacheGridCard
+                        key={entry.item.id}
+                        item={entry.item}
+                        onRemove={() => removeBookFromCache(entry.item)}
+                        t={t}
+                      />
+                    ) : (
+                      <IssueGridCard
+                        key={entry.row.itemId}
+                        entry={entry}
+                        online={online}
+                        onRetry={() => void startUpdate(entry.row)}
+                        onRemove={() => removeOne(entry.row)}
+                        t={t}
+                      />
+                    ),
+                  )}
                 </div>
               ),
             )}
@@ -435,14 +428,12 @@ function DownloadsPage() {
 
 function DownloadGridCard({
   entry,
-  reserveMeta,
   online,
   onUpdate,
   onRemove,
   t,
 }: {
   entry: { row: DownloadRow; item: ItemRow; outdated: boolean };
-  reserveMeta: boolean;
   online: boolean;
   onUpdate: () => void;
   onRemove: () => void;
@@ -451,25 +442,21 @@ function DownloadGridCard({
   const { row, item, outdated } = entry;
   const meta = itemMeta(item);
   return (
-    <div className='group flex min-w-0 flex-col gap-1.5'>
+    <div className='ob-downloads-card group'>
       <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
         <BookCover item={item} badge={outdated ? 'outdated' : null} />
       </Link>
-      <div className='min-w-0 px-0.5'>
-        <Link
-          to='/book/$bookId'
-          params={{ bookId: item.id }}
-          className='ob-clamp-2 text-sm font-semibold leading-snug hover:underline'
-        >
-          {item.name}
-        </Link>
-        {meta ? (
-          <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{meta}</div>
-        ) : reserveMeta ? (
-          <div className='mt-0.5 min-h-4' aria-hidden='true' />
-        ) : null}
+      <Link
+        to='/book/$bookId'
+        params={{ bookId: item.id }}
+        className='ob-clamp-2 min-w-0 px-0.5 pt-1.5 text-sm font-semibold leading-snug hover:underline'
+      >
+        {item.name}
+      </Link>
+      <div className='min-w-0 px-0.5 pt-0.5 text-xs leading-4 text-[var(--muted)]'>
+        {meta ? <div className='truncate'>{meta}</div> : null}
       </div>
-      <div className='flex items-center justify-between gap-1 px-0.5'>
+      <div className='flex items-center justify-between gap-1 px-0.5 pt-1.5'>
         <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(row.bytes)}</span>
         <div className='flex shrink-0 items-center gap-0.5'>
           {outdated && (
@@ -511,21 +498,21 @@ function CacheGridCard({
 }) {
   const meta = itemMeta(item);
   return (
-    <div className='group flex min-w-0 flex-col gap-1.5'>
+    <div className='ob-downloads-card group'>
       <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
         <BookCover item={item} badge='cached' />
       </Link>
-      <div className='min-w-0 px-0.5'>
-        <Link
-          to='/book/$bookId'
-          params={{ bookId: item.id }}
-          className='ob-clamp-2 text-sm font-semibold leading-snug hover:underline'
-        >
-          {item.name}
-        </Link>
-        {meta ? <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{meta}</div> : null}
+      <Link
+        to='/book/$bookId'
+        params={{ bookId: item.id }}
+        className='ob-clamp-2 min-w-0 px-0.5 pt-1.5 text-sm font-semibold leading-snug hover:underline'
+      >
+        {item.name}
+      </Link>
+      <div className='min-w-0 px-0.5 pt-0.5 text-xs leading-4 text-[var(--muted)]'>
+        {meta ? <div className='truncate'>{meta}</div> : null}
       </div>
-      <div className='flex items-center justify-between gap-1 px-0.5'>
+      <div className='flex items-center justify-between gap-1 px-0.5 pt-1.5'>
         <span className='min-w-0 truncate text-xs font-medium text-[var(--accent)]'>{t('status.cached')}</span>
         <button
           type='button'
@@ -556,7 +543,7 @@ function IssueGridCard({
 }) {
   const { row, item } = entry;
   return (
-    <div className='group flex min-w-0 flex-col gap-1.5'>
+    <div className='ob-downloads-card group'>
       {item ? (
         <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
           <BookCover item={item} />
@@ -569,35 +556,33 @@ function IssueGridCard({
           </div>
         </div>
       )}
-      <div className='min-w-0 px-0.5'>
-        <div className='ob-clamp-2 text-sm font-semibold leading-snug'>{item?.name ?? row.fileName}</div>
+      <div className='ob-clamp-2 min-w-0 px-0.5 pt-1.5 text-sm font-semibold leading-snug'>
+        {item?.name ?? row.fileName}
       </div>
-      <div className='flex items-center justify-between gap-1 px-0.5'>
-        <span className='min-w-0 truncate text-xs text-[var(--danger)]'>
-          {row.status === 'missing' ? t('status.missing') : (row.error ?? t('status.error'))}
-        </span>
-        <div className='flex shrink-0 items-center gap-0.5'>
-          <button
-            type='button'
-            onClick={onRetry}
-            disabled={!online || !item}
-            aria-label={t('common.retry')}
-            title={t('common.retry')}
-            className='inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)] disabled:opacity-50'
-          >
-            <RefreshCw size={13} />
-            <span className='hidden sm:inline'>{t('common.retry')}</span>
-          </button>
-          <button
-            type='button'
-            aria-label={t('downloads.remove')}
-            title={t('downloads.remove')}
-            onClick={onRemove}
-            className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-sm transition hover:border-[var(--danger)] hover:text-[var(--danger)]'
-          >
-            <Trash2 size={15} className='shrink-0' />
-          </button>
-        </div>
+      <div className='min-w-0 truncate px-0.5 pt-0.5 text-xs leading-4 text-[var(--danger)]'>
+        {row.status === 'missing' ? t('status.missing') : (row.error ?? t('status.error'))}
+      </div>
+      <div className='flex items-center justify-end gap-0.5 px-0.5 pt-1.5'>
+        <button
+          type='button'
+          onClick={onRetry}
+          disabled={!online || !item}
+          aria-label={t('common.retry')}
+          title={t('common.retry')}
+          className='inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)] disabled:opacity-50'
+        >
+          <RefreshCw size={13} />
+          <span className='hidden sm:inline'>{t('common.retry')}</span>
+        </button>
+        <button
+          type='button'
+          aria-label={t('downloads.remove')}
+          title={t('downloads.remove')}
+          onClick={onRemove}
+          className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-sm transition hover:border-[var(--danger)] hover:text-[var(--danger)]'
+        >
+          <Trash2 size={15} className='shrink-0' />
+        </button>
       </div>
     </div>
   );

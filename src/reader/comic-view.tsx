@@ -248,8 +248,6 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
     return settings.rtl ? [...pages].reverse() : pages;
   }, [page, total, settings.spread, settings.rtl]);
 
-  const currentReady = logicalPages.every((value) => cacheRef.current.has(value));
-
   const imageStyle = (): CSSProperties => {
     const filter = settings.dim ? 'brightness(0.82) contrast(1.02)' : undefined;
     if (settings.fit === 'width') {
@@ -296,11 +294,7 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
             const url = cacheRef.current.get(value);
             if (!url) {
               return (
-                <div
-                  key={value}
-                  className='flex items-center justify-center rounded-xl bg-black/10'
-                  style={{ width: 260, height: 380, maxWidth: '100%' }}
-                >
+                <div key={value} className='flex items-center justify-center p-12'>
                   <Loader size={22} color='current' className='opacity-60' />
                 </div>
               );
@@ -318,11 +312,6 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
             );
           })}
         </div>
-      )}
-      {!loading && !error && !currentReady && (
-        <span className='pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-white'>
-          <Loader size={13} color='current' />
-        </span>
       )}
     </div>
   );

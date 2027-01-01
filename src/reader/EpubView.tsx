@@ -285,6 +285,8 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
               doc.addEventListener(
                 'pointerdown',
                 (event: PointerEvent) => {
+                  // Touch is handled by the touch listeners below; pointer events here are for mouse/pen only.
+                  if (event.pointerType === 'touch') return;
                   if (event.isPrimary === false) return;
                   if (event.pointerType === 'mouse' && event.button !== 0) return;
                   down = { x: event.clientX, y: event.clientY, time: Date.now(), id: event.pointerId };
@@ -340,7 +342,6 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
             doc.addEventListener(
               'touchend',
               (event: TouchEvent) => {
-                if (Date.now() - lastPointer < 500) return;
                 if (!touchStart || event.changedTouches.length !== 1) {
                   touchStart = null;
                   return;

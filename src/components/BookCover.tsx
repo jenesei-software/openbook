@@ -2,7 +2,8 @@ import { cn } from '@ui/core';
 import { useEffect, useState } from 'react';
 import { useCover } from '../lib/covers';
 import type { ItemRow } from '../lib/db';
-import { CircleCheck, CloudUpload, LoaderCircle } from './ui/icon';
+import { useI18n } from '../lib/i18n';
+import { CloudUpload, Download, LoaderCircle } from './ui/icon';
 
 interface BookCoverProps {
   item: Pick<ItemRow, 'id' | 'name' | 'imageTag' | 'format'> & Partial<Pick<ItemRow, 'overview' | 'language'>>;
@@ -14,6 +15,7 @@ interface BookCoverProps {
 }
 
 export function BookCover({ item, width = 320, className, badge, progress, favorite }: BookCoverProps) {
+  const { t } = useI18n();
   const url = useCover(item, width);
   const [loaded, setLoaded] = useState(false);
   const formatLabel = item.format === 'unknown' ? 'book' : item.format;
@@ -46,12 +48,12 @@ export function BookCover({ item, width = 320, className, badge, progress, favor
       )}
 
       {badge === 'onDevice' && (
-        <span className='ob-cover-badge' title='On device'>
-          <CircleCheck size={12} />
+        <span className='ob-cover-badge' title={t('status.onDevice')}>
+          <Download size={12} />
         </span>
       )}
       {badge === 'outdated' && (
-        <span className='ob-cover-badge ob-cover-badge--warning' title='Update available'>
+        <span className='ob-cover-badge ob-cover-badge--warning' title={t('library.outdated')}>
           <CloudUpload size={12} />
         </span>
       )}

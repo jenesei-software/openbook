@@ -174,9 +174,13 @@ function LibraryPage() {
 
   const soleRoot = rootFolders.length === 1 ? rootFolders[0] : null;
   const hasRootItems = items.some((item) => !item.parentId);
-  const singleLibrary =
-    soleRoot && (soleRoot.isLibrary || (soleRoot.source !== 'local' && !hasRootItems)) ? soleRoot : null;
-  const currentId = folderParam && folderById.has(folderParam) ? folderParam : (singleLibrary?.id ?? '__root__');
+  const singleLibrary = soleRoot && !hasRootItems ? soleRoot : null;
+  const currentId =
+    folderParam === '__root__'
+      ? '__root__'
+      : folderParam && folderById.has(folderParam)
+        ? folderParam
+        : (singleLibrary?.id ?? '__root__');
   const isRootView = currentId === '__root__';
   const currentFolder = folderById.get(currentId) ?? null;
 
@@ -385,7 +389,7 @@ function LibraryPage() {
     setQuery('');
     setFilter('all');
     const search = {
-      ...(folderId && folderId !== singleLibrary?.id ? { folder: folderId } : {}),
+      folder: folderId ?? '__root__',
       ...(sourceTab === 'local' ? { source: 'local' as const } : {}),
     };
     void navigate({ to: '/library', search });
@@ -457,6 +461,19 @@ function LibraryPage() {
 
       {preserveFolders && !forceFlat && !searching && breadcrumbs.length > 0 && (
         <nav aria-label='Breadcrumbs' className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
+          {!breadcrumbs[0].isLibrary && (
+            <span className='flex min-w-0 items-center gap-2'>
+              <button
+                type='button'
+                onClick={() => openFolder(null)}
+                className='flex min-w-0 items-center gap-2 text-[var(--muted)] transition hover:text-[var(--accent)]'
+              >
+                <Folder size={15} className='shrink-0' />
+                <span className='max-w-[40vw] truncate'>{t('library.root')}</span>
+              </button>
+              <ChevronRight size={14} className='shrink-0 text-[var(--muted)]' />
+            </span>
+          )}
           {breadcrumbs.map((crumb, index) => {
             const last = index === breadcrumbs.length - 1;
             return (

@@ -63,6 +63,7 @@
   "home.seeAll": "See all",
 
   "library.title": "Library",
+  "library.root": "Root",
   "library.tabLocal": "Local",
   "library.tabJellyfin": "Jellyfin",
   "library.searchPlaceholder": "Search books, authors…",

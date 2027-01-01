@@ -63,6 +63,7 @@
   "home.seeAll": "Все",
 
   "library.title": "Библиотека",
+  "library.root": "Корень",
   "library.tabLocal": "Локальные",
   "library.tabJellyfin": "Jellyfin",
   "library.searchPlaceholder": "Поиск книг, авторов…",

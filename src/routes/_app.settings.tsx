@@ -8,6 +8,7 @@ import { StorageBattery } from '../components/StorageBattery';
 import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon';
 import { useAuth } from '../lib/auth';
 import { getDb, wipeLocalData } from '../lib/db';
+import { deleteDownload } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';
 import { deleteBookFile, listBookFiles, requestPersistentStorage, storageEstimate } from '../lib/opfs';
 import { useDownloadsList, useItems, useQueueList } from '../lib/queries';
@@ -163,6 +164,18 @@ function SettingsPage() {
           if (session && online) await refreshLibrary();
           notifications.show({ title: t('settings.saved') });
         })();
+      },
+    });
+  };
+
+  const confirmRemoveAllDownloads = () => {
+    modals.openConfirmModal({
+      title: t('downloads.deleteAll'),
+      children: <p className='text-sm text-[var(--muted)]'>{t('downloads.deleteAllConfirm')}</p>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: () => {
+        for (const row of downloads) void deleteDownload(row.itemId);
       },
     });
   };
@@ -409,6 +422,10 @@ function SettingsPage() {
             >
               <HardDrive size={16} />
               {persisted ? t('settings.persistentStorage') : t('settings.persistentRequest')}
+            </Button>
+            <Button variant='light' color='red' onClick={confirmRemoveAllDownloads} disabled={downloads.length === 0}>
+              <Trash2 size={16} />
+              {t('downloads.deleteAll')}
             </Button>
             <Button variant='light' color='red' onClick={clearLocal}>
               <Trash2 size={16} />

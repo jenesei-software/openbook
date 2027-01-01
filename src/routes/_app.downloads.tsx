@@ -1,14 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Button, Card, cn, Progress } from '@ui/core';
 import { modals } from '@ui/modals';
 import { notifications } from '@ui/notifications';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookCover } from '../components/BookCover';
 import { PageHeader } from '../components/PageHeader';
 import { RefreshButton } from '../components/RefreshButton';
 import { StateView } from '../components/StateView';
-import { StorageBattery } from '../components/StorageBattery';
 import {
   AlertTriangle,
   CircleCheck,
@@ -26,7 +24,7 @@ import { cancelDownload, deleteDownload, startDownload } from '../lib/downloads'
 import { useI18n } from '../lib/i18n';
 import { storageEstimate } from '../lib/opfs';
 import { useDownloadsList, useItems, useQueueList } from '../lib/queries';
-import { deviceStatusOf, formatBytes, formatDateTime } from '../lib/status';
+import { deviceStatusOf, formatBytes } from '../lib/status';
 import { flushQueue } from '../lib/sync';
 
 export const Route = createFileRoute('/_app/downloads')({
@@ -50,8 +48,8 @@ type GridRow =
   { type: 'header'; key: string; title: string; count: number } | { type: 'items'; key: string; entries: GridEntry[] };
 
 function DownloadsPage() {
-  const { t, locale } = useI18n();
-  const { session, online, syncing, refreshLibrary, syncError, lastSyncAt } = useAuth();
+  const { t } = useI18n();
+  const { session, online, syncing, refreshLibrary, syncError } = useAuth();
   const downloads = useDownloadsList();
   const items = useItems();
   const queue = useQueueList();
@@ -109,18 +107,6 @@ function DownloadsPage() {
     });
   };
 
-  const removeAll = () => {
-    modals.openConfirmModal({
-      title: t('downloads.deleteAll'),
-      children: <p className='text-sm text-[var(--muted)]'>{t('downloads.deleteAllConfirm')}</p>,
-      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
-      confirmProps: { color: 'red' },
-      onConfirm: () => {
-        for (const row of downloads) void deleteDownload(row.itemId);
-      },
-    });
-  };
-
   const startUpdate = async (row: DownloadRow) => {
     if (!session || !online) return;
     const item = itemsById.get(row.itemId);
@@ -168,9 +154,6 @@ function DownloadsPage() {
     return Math.max(1, Math.floor((containerWidth + gap) / (minColumn + gap)));
   }, [containerWidth]);
 
-  const columnWidth = containerWidth ? (containerWidth - 12 * (columns - 1)) / columns : 126;
-  const rowHeight = Math.round(columnWidth * 1.5 + 104);
-
   const rows = useMemo<GridRow[]>(() => {
     const sections: Array<{ title?: string; entries: GridEntry[] }> = [];
     if (onDevice.length > 0) {
@@ -212,35 +195,29 @@ function DownloadsPage() {
     return out;
   }, [onDevice, outdated, issues, itemsById, columns, t]);
 
-  const listRef = useRef<HTMLDivElement>(null);
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    const element = listRef.current;
-    if (!element) return;
-    const update = () => setScrollMargin(element.getBoundingClientRect().top + window.scrollY);
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [rows.length, containerWidth, columns]);
-
-  const rowVirtualizer = useWindowVirtualizer({
-    count: rows.length,
-    estimateSize: (index) => (rows[index]?.type === 'header' ? 56 : rowHeight),
-    overscan: 4,
-    scrollMargin,
-  });
-
-  useEffect(() => {
-    rowVirtualizer.measure();
-  }, [rowHeight, columns, rowVirtualizer]);
-
   const pending = queue.length;
-  const isSynced = online && pending === 0 && !syncError;
-
-  const storageLabel =
+  const storageRatio = usage && usage.quota > 0 ? Math.min(1, Math.max(0, usedBytes / usage.quota)) : 0;
+  const storageFill = storageRatio > 0 ? Math.max(2, storageRatio * 100) : 0;
+  const storageLow = storageRatio >= 0.9;
+  const storageMedium = storageRatio >= 0.7 && !storageLow;
+  const storagePercent =
     usage && usage.quota > 0
-      ? t('downloads.storageUsed', { used: formatBytes(usedBytes), quota: formatBytes(usage.quota) })
-      : t('downloads.storageUnknown');
+      ? storageRatio > 0 && storageRatio < 0.001
+        ? '<0.1%'
+        : `${Math.round(storageRatio * 100)}%`
+      : null;
+  const statusIcon = !online ? (
+    <AlertTriangle size={18} />
+  ) : pending > 0 ? (
+    <CloudUpload size={18} />
+  ) : (
+    <CircleCheck size={18} />
+  );
+  const statusTitle = !online
+    ? t('downloads.offline')
+    : pending > 0
+      ? t('downloads.pending', { count: pending })
+      : t('downloads.synced');
 
   return (
     <div className='flex flex-col gap-4'>
@@ -255,61 +232,54 @@ function DownloadsPage() {
         }
       />
 
-      {!online && (
-        <div className='rounded-xl bg-[var(--warning-soft,rgba(217,119,6,0.14))] px-3 py-2 text-sm text-[var(--warning,#b45309)]'>
-          {t('downloads.offlineHint')}
-        </div>
-      )}
-
-      <div className='flex flex-col gap-2.5 rounded-2xl border border-[var(--separator)] bg-[var(--surface)] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2'>
-        <div className='flex min-w-0 flex-1 items-center gap-3'>
-          <span
-            className={cn(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-              isSynced ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--default)] text-[var(--muted)]',
-            )}
-          >
-            {isSynced ? <CircleCheck size={17} /> : online ? <CloudUpload size={17} /> : <AlertTriangle size={17} />}
-          </span>
-          <div className='min-w-0 flex-1'>
-            <div className='truncate text-sm font-semibold leading-tight'>
-              {!online
-                ? t('downloads.offline')
-                : pending > 0
-                  ? t('downloads.pending', { count: pending })
-                  : t('downloads.synced')}
-            </div>
-            <div className='truncate text-xs text-[var(--muted)]'>
-              {lastSyncAt
-                ? t('downloads.lastSync', { time: formatDateTime(lastSyncAt, locale) })
-                : t('downloads.neverSynced')}
+      <div className='rounded-2xl border border-[var(--separator)] bg-[var(--surface)] p-4'>
+        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
+          <div className='flex min-w-0 flex-1 items-center gap-3'>
+            <span
+              className={cn(
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                !online
+                  ? 'bg-[var(--warning-soft,rgba(217,119,6,0.14))] text-[var(--warning,#b45309)]'
+                  : 'bg-[var(--accent-soft)] text-[var(--accent)]',
+              )}
+            >
+              {statusIcon}
+            </span>
+            <div className='min-w-0 flex-1'>
+              <div className='truncate text-sm font-semibold leading-tight'>{statusTitle}</div>
+              {!online && <p className='mt-1 text-xs text-[var(--muted)]'>{t('downloads.offlineHint')}</p>}
             </div>
           </div>
-          {downloads.length > 0 && (
-            <Button
-              variant='light'
-              color='red'
-              onClick={removeAll}
-              aria-label={t('downloads.deleteAll')}
-              title={t('downloads.deleteAll')}
-              className='h-9 w-9 shrink-0 px-0 sm:w-auto sm:px-3'
-            >
-              <Trash2 size={15} className='shrink-0' />
-              <span className='hidden sm:inline'>{t('downloads.deleteAll')}</span>
-            </Button>
-          )}
-        </div>
-        <div className='flex min-w-0 items-center gap-2 pl-11 text-xs text-[var(--muted)] sm:shrink-0 sm:pl-0'>
-          {usage && usage.quota > 0 ? (
-            <StorageBattery used={usedBytes} quota={usage.quota} label={storageLabel} />
-          ) : (
-            <span className='whitespace-nowrap'>{storageLabel}</span>
-          )}
+          <div className='min-w-0 sm:w-[260px] sm:shrink-0'>
+            <div className='flex items-baseline justify-between gap-2 text-xs'>
+              <span className='min-w-0 truncate text-[var(--muted)]'>
+                {usage && usage.quota > 0
+                  ? t('downloads.storageUsed', { used: formatBytes(usedBytes), quota: formatBytes(usage.quota) })
+                  : t('downloads.storageUnknown')}
+              </span>
+              {storagePercent && (
+                <span className='shrink-0 font-semibold tabular-nums text-[var(--foreground)]'>{storagePercent}</span>
+              )}
+            </div>
+            {usage && usage.quota > 0 && (
+              <div className='mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--default)]' aria-hidden='true'>
+                <div
+                  className='h-full rounded-full transition-[width] duration-700 ease-out'
+                  style={{
+                    width: `${storageFill}%`,
+                    backgroundColor: storageLow
+                      ? 'var(--danger,#dc2626)'
+                      : storageMedium
+                        ? 'var(--warning,#d97706)'
+                        : 'var(--accent)',
+                  }}
+                />
+              </div>
+            )}
+          </div>
         </div>
         {syncError && (
-          <div className='w-full text-xs text-[var(--danger)] sm:order-last sm:basis-full'>
-            {t('downloads.syncError', { message: syncError })}
-          </div>
+          <div className='mt-3 text-xs text-[var(--danger)]'>{t('downloads.syncError', { message: syncError })}</div>
         )}
       </div>
 
@@ -360,75 +330,51 @@ function DownloadsPage() {
           )}
 
           <div ref={wrapperRef} className='w-full'>
-            {rows.length > 0 && (
-              <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
-                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                  const row = rows[virtualRow.index];
-                  if (!row) return null;
-                  const rowStyle: React.CSSProperties = {
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    transform: `translateY(${virtualRow.start - scrollMargin}px)`,
-                  };
-                  if (row.type === 'header') {
-                    return (
-                      <div
-                        key={virtualRow.key}
-                        data-index={virtualRow.index}
-                        ref={rowVirtualizer.measureElement}
-                        className='flex items-center gap-2 pb-3 pt-2'
-                        style={rowStyle}
-                      >
-                        <h2
-                          className={cn(
-                            'min-w-0 truncate text-base font-bold sm:text-lg',
-                            row.title === t('downloads.outdated') && 'text-[var(--warning,#b45309)]',
-                            row.title === t('downloads.issues') && 'text-[var(--danger)]',
-                          )}
-                        >
-                          {row.title}
-                        </h2>
-                        <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]'>
-                          {t('library.count', { count: row.count })}
-                        </span>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div
-                      key={virtualRow.key}
-                      data-index={virtualRow.index}
-                      ref={rowVirtualizer.measureElement}
-                      className='grid gap-x-3 pb-5'
-                      style={{ ...rowStyle, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-                    >
-                      {row.entries.map((entry) =>
-                        entry.kind === 'download' ? (
-                          <DownloadGridCard
-                            key={entry.row.itemId}
-                            entry={entry}
-                            online={online}
-                            onUpdate={() => void startUpdate(entry.row)}
-                            onRemove={() => confirmRemove(entry.row)}
-                            t={t}
-                          />
-                        ) : (
-                          <IssueGridCard
-                            key={entry.row.itemId}
-                            entry={entry}
-                            online={online}
-                            onRetry={() => void startUpdate(entry.row)}
-                            onRemove={() => removeOne(entry.row)}
-                            t={t}
-                          />
-                        ),
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+            {rows.map((row) =>
+              row.type === 'header' ? (
+                <div key={row.key} className='flex items-center gap-2 pb-3 pt-2'>
+                  <h2
+                    className={cn(
+                      'min-w-0 truncate text-base font-bold sm:text-lg',
+                      row.title === t('downloads.outdated') && 'text-[var(--warning,#b45309)]',
+                      row.title === t('downloads.issues') && 'text-[var(--danger)]',
+                    )}
+                  >
+                    {row.title}
+                  </h2>
+                  <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]'>
+                    {t('library.count', { count: row.count })}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  key={row.key}
+                  className='grid items-start gap-x-3 pb-5'
+                  style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+                >
+                  {row.entries.map((entry) =>
+                    entry.kind === 'download' ? (
+                      <DownloadGridCard
+                        key={entry.row.itemId}
+                        entry={entry}
+                        online={online}
+                        onUpdate={() => void startUpdate(entry.row)}
+                        onRemove={() => confirmRemove(entry.row)}
+                        t={t}
+                      />
+                    ) : (
+                      <IssueGridCard
+                        key={entry.row.itemId}
+                        entry={entry}
+                        online={online}
+                        onRetry={() => void startUpdate(entry.row)}
+                        onRemove={() => removeOne(entry.row)}
+                        t={t}
+                      />
+                    ),
+                  )}
+                </div>
+              ),
             )}
           </div>
 
@@ -480,8 +426,9 @@ function DownloadGridCard({
   t: ReturnType<typeof useI18n>['t'];
 }) {
   const { row, item, outdated } = entry;
+  const meta = [item.authors[0], item.year ? String(item.year) : ''].filter(Boolean).join(' · ');
   return (
-    <div className='group flex h-full min-w-0 flex-col gap-1.5'>
+    <div className='group flex min-w-0 flex-col gap-1.5'>
       <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
         <BookCover item={item} badge={outdated ? 'outdated' : null} />
       </Link>
@@ -493,11 +440,9 @@ function DownloadGridCard({
         >
           {item.name}
         </Link>
-        <div className='mt-0.5 min-h-4 truncate text-xs text-[var(--muted)]'>
-          {[item.authors[0], item.year ? String(item.year) : ''].filter(Boolean).join(' · ')}
-        </div>
+        {meta && <div className='mt-0.5 truncate text-xs text-[var(--muted)]'>{meta}</div>}
       </div>
-      <div className='mt-auto flex items-center justify-between gap-1 px-0.5'>
+      <div className='flex items-center justify-between gap-1 px-0.5'>
         <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(row.bytes)}</span>
         <div className='flex shrink-0 items-center gap-0.5'>
           {outdated && (
@@ -543,7 +488,7 @@ function IssueGridCard({
 }) {
   const { row, item } = entry;
   return (
-    <div className='group flex h-full min-w-0 flex-col gap-1.5'>
+    <div className='group flex min-w-0 flex-col gap-1.5'>
       {item ? (
         <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
           <BookCover item={item} />
@@ -559,7 +504,7 @@ function IssueGridCard({
       <div className='min-w-0 px-0.5'>
         <div className='ob-clamp-2 text-sm font-semibold leading-snug'>{item?.name ?? row.fileName}</div>
       </div>
-      <div className='mt-auto flex items-center justify-between gap-1 px-0.5'>
+      <div className='flex items-center justify-between gap-1 px-0.5'>
         <span className='min-w-0 truncate text-xs text-[var(--danger)]'>
           {row.status === 'missing' ? t('status.missing') : (row.error ?? t('status.error'))}
         </span>

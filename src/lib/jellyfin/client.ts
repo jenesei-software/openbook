@@ -346,6 +346,43 @@ export function getItemPlaybackInfo(session: Session, itemId: string, signal?: A
   });
 }
 
+/** Read the file size from the download response headers without keeping the body. */
+async function probeSizeFromDownload(session: Session, itemId: string, signal?: AbortSignal): Promise<number | null> {
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort();
+  signal?.addEventListener('abort', forwardAbort, { once: true });
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  try {
+    // "bytes=0-" asks for the whole file as a single range; the response still carries the
+    // full Content-Length (a CORS-safelisted header), and we cancel the body right away.
+    const response = await fetch(downloadUrl(session, itemId), {
+      headers: { ...authHeaders(session), Range: 'bytes=0-' },
+      signal: controller.signal,
+    });
+    let size: number | null = null;
+    const contentRange = response.headers.get('Content-Range');
+    if (contentRange) {
+      const total = Number(contentRange.split('/').pop()?.trim());
+      if (Number.isFinite(total) && total > 0) size = total;
+    }
+    if (size === null && response.ok) {
+      const length = Number(response.headers.get('Content-Length') ?? '');
+      if (Number.isFinite(length) && length > 0) size = length;
+    }
+    try {
+      await response.body?.cancel();
+    } catch {
+      // Body may already be closed.
+    }
+    return size;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', forwardAbort);
+  }
+}
+
 /** Library listings sometimes omit MediaSources; ask the item endpoints for size/path as a fallback. */
 export async function probeItemFileInfo(
   session: Session,
@@ -370,8 +407,11 @@ export async function probeItemFileInfo(
       const info = await getItemPlaybackInfo(session, itemId, signal);
       take(info.MediaSources?.[0]);
     } catch {
-      // Optional metadata only.
+      // Fall through to the download headers.
     }
+  }
+  if (size === null && !signal?.aborted) {
+    size = await probeSizeFromDownload(session, itemId, signal);
   }
   return { size, path };
 }

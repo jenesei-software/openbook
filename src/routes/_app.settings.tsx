@@ -57,7 +57,15 @@ function ToggleRow({
 }) {
   return (
     // Reuses the exact HeroUI select trigger surface so the row matches neighbouring selects.
-    <div className='select__trigger flex w-full items-center justify-between gap-4'>
+    // Clicking anywhere on the row toggles it, except clicks that land on the switch itself.
+    // biome-ignore lint/a11y/noStaticElementInteractions: the switch inside remains the accessible control; clicking the row is a pointer convenience
+    <div
+      className='select__trigger flex w-full cursor-pointer items-center justify-between gap-4'
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('[data-slot="switch"]')) return;
+        onChange(!checked);
+      }}
+    >
       <span className='min-w-0'>{label}</span>
       <Switch aria-label={label} checked={checked} onChange={onChange} />
     </div>

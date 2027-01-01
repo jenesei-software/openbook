@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { AnnotationItem } from '../components/AnnotationItem';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -960,36 +961,18 @@ function ReadPage() {
               ) : (
                 <VirtualList
                   items={bookmarks}
-                  estimateSize={58}
+                  estimateSize={72}
                   getKey={(row) => row.id}
                   className='max-h-[26dvh]'
                   renderItem={(row) => (
-                    <div className='flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-[var(--default)]'>
-                      <button
-                        type='button'
-                        className='min-w-0 flex-1 text-left'
-                        onClick={() => {
-                          viewRef.current?.goTo(row.location);
-                          setSheet(null);
-                        }}
-                      >
-                        <div className='flex items-center gap-1.5 text-sm'>
-                          <Bookmark size={15} className='text-[#f2b705]' />
-                          <span className='truncate'>{row.chapter || row.text || t('book.bookmarkAt')}</span>
-                        </div>
-                        {row.page ? (
-                          <div className='text-xs text-[var(--muted)]'>{t('book.pageLabel', { page: row.page })}</div>
-                        ) : null}
-                      </button>
-                      <button
-                        type='button'
-                        aria-label={t('common.delete')}
-                        className='flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--danger)]'
-                        onClick={() => removeAnnotation(row.id, sessionRef.current)}
-                      >
-                        <AlertTriangle size={14} />
-                      </button>
-                    </div>
+                    <AnnotationItem
+                      row={row}
+                      onOpen={() => {
+                        viewRef.current?.goTo(row.location);
+                        setSheet(null);
+                      }}
+                      onDelete={() => removeAnnotation(row.id, sessionRef.current)}
+                    />
                   )}
                 />
               )}
@@ -1003,39 +986,18 @@ function ReadPage() {
               ) : (
                 <VirtualList
                   items={marks}
-                  estimateSize={92}
+                  estimateSize={120}
                   getKey={(row) => row.id}
                   className='max-h-[32dvh]'
                   renderItem={(row) => (
-                    <div className='flex items-start gap-2 rounded-lg px-1 py-1.5 hover:bg-[var(--default)]'>
-                      <button
-                        type='button'
-                        className='min-w-0 flex-1 text-left'
-                        onClick={() => {
-                          viewRef.current?.goTo(row.location);
-                          setSheet(null);
-                        }}
-                      >
-                        <div className='flex items-center gap-1.5 text-xs text-[var(--muted)]'>
-                          <span
-                            className='inline-block h-2.5 w-2.5 rounded-full'
-                            style={{ background: row.color || noteColor(row.kind) }}
-                          />
-                          {row.kind === 'note' ? t('book.note') : t('book.highlight')}
-                          {row.chapter ? <span>· {row.chapter}</span> : null}
-                        </div>
-                        {row.text && <div className='mt-1 line-clamp-2 text-sm'>{row.text}</div>}
-                        {row.note && <div className='mt-0.5 text-xs italic text-[var(--muted)]'>{row.note}</div>}
-                      </button>
-                      <button
-                        type='button'
-                        aria-label={t('common.delete')}
-                        className='mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--danger)]'
-                        onClick={() => removeAnnotation(row.id, sessionRef.current)}
-                      >
-                        <AlertTriangle size={14} />
-                      </button>
-                    </div>
+                    <AnnotationItem
+                      row={row}
+                      onOpen={() => {
+                        viewRef.current?.goTo(row.location);
+                        setSheet(null);
+                      }}
+                      onDelete={() => removeAnnotation(row.id, sessionRef.current)}
+                    />
                   )}
                 />
               )}

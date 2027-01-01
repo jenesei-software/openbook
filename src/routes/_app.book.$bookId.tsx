@@ -3,20 +3,18 @@ import { Button, Card, Progress } from '@ui/core';
 import { modals } from '@ui/modals';
 import { notifications } from '@ui/notifications';
 import { useEffect, useMemo, useState } from 'react';
+import { AnnotationItem } from '../components/AnnotationItem';
 import { BookCover } from '../components/BookCover';
 import { BookDetailSkeleton } from '../components/Skeleton';
 import { StateView } from '../components/StateView';
 import {
   AlertTriangle,
   ArrowLeft,
-  Bookmark,
   BookOpen,
   CircleCheck,
   CloudUpload,
   Download,
-  Highlighter,
   LoaderCircle,
-  StickyNote,
   Trash2,
 } from '../components/ui/icon';
 import { VirtualList } from '../components/VirtualList';
@@ -454,56 +452,19 @@ function BookPage() {
               estimateSize={96}
               getKey={(row) => row.id}
               className='max-h-[420px]'
-              renderItem={(row) => {
-                const Icon = row.kind === 'bookmark' ? Bookmark : row.kind === 'highlight' ? Highlighter : StickyNote;
-                return (
-                  <div className='flex items-start gap-2.5 border-b border-[var(--separator)] py-2.5'>
-                    <button
-                      type='button'
-                      className='min-w-0 flex-1 text-left'
-                      onClick={() =>
-                        void navigate({
-                          to: '/read/$bookId',
-                          params: { bookId: item.id },
-                          search: { loc: row.location },
-                        })
-                      }
-                    >
-                      <div className='flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]'>
-                        <Icon size={14} />
-                        <span>
-                          {row.kind === 'bookmark'
-                            ? t('book.bookmarkAt')
-                            : row.kind === 'highlight'
-                              ? t('book.highlight')
-                              : t('book.note')}
-                        </span>
-                        {row.chapter && <span>· {row.chapter}</span>}
-                        {row.page ? <span>· {t('book.pageLabel', { page: row.page })}</span> : null}
-                        {row.color && row.kind !== 'bookmark' && (
-                          <span
-                            className='ml-1 inline-block h-2.5 w-2.5 rounded-full'
-                            style={{ background: row.color }}
-                          />
-                        )}
-                      </div>
-                      {row.text && <div className='mt-1 line-clamp-3 text-sm'>{row.text}</div>}
-                      {row.note && (
-                        <div className='mt-1 whitespace-pre-line text-sm italic text-[var(--muted)]'>{row.note}</div>
-                      )}
-                      <div className='mt-1 text-[11px] text-[var(--muted)]'>{timeAgo(row.updatedAt, locale)}</div>
-                    </button>
-                    <button
-                      type='button'
-                      aria-label={t('common.delete')}
-                      className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--default)] hover:text-[var(--danger)]'
-                      onClick={() => confirmDeleteAnnotation(row)}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                );
-              }}
+              renderItem={(row) => (
+                <AnnotationItem
+                  row={row}
+                  onOpen={() =>
+                    void navigate({
+                      to: '/read/$bookId',
+                      params: { bookId: item.id },
+                      search: { loc: row.location },
+                    })
+                  }
+                  onDelete={() => confirmDeleteAnnotation(row)}
+                />
+              )}
             />
           )}
         </Card>

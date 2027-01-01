@@ -27,10 +27,55 @@ export type BookBytesSource = 'local' | 'memory' | 'network';
 const MAX_CACHE_ENTRIES = 3;
 const MAX_CACHE_BYTES = 64 * 1024 * 1024;
 const memoryCache = new Map<string, ArrayBuffer>();
-const inflight = new Map<string, Promise<ArrayBuffer>>();
+
+interface InflightBook {
+  promise: Promise<ArrayBuffer>;
+  listeners: Set<(progress: jf.FetchBlobProgress) => void>;
+  progress: jf.FetchBlobProgress | null;
+  controller: AbortController;
+}
+
+const inflight = new Map<string, InflightBook>();
+const cacheListeners = new Set<() => void>();
+let lastProgressNotify = 0;
 
 function cacheKey(item: Pick<ItemRow, 'id' | 'etag'>): string {
   return `${item.id}:${item.etag}`;
+}
+
+function notifyCache(force = true): void {
+  const now = Date.now();
+  if (!force && now - lastProgressNotify < 100) return;
+  lastProgressNotify = now;
+  for (const listener of cacheListeners) listener();
+}
+
+export function subscribeBookCache(listener: () => void): () => void {
+  cacheListeners.add(listener);
+  return () => {
+    cacheListeners.delete(listener);
+  };
+}
+
+export type BookCacheState =
+  | { status: 'cached'; progress: number }
+  | { status: 'loading'; progress: number | null }
+  | { status: 'none'; progress: number };
+
+/** Memory-cache state for a book: loaded for this session, loading in the background, or absent. */
+export function getBookCacheState(item: Pick<ItemRow, 'id' | 'etag'>): BookCacheState {
+  const key = cacheKey(item);
+  if (memoryCache.has(key)) return { status: 'cached', progress: 1 };
+  const running = inflight.get(key);
+  if (running) {
+    const total = running.progress?.total;
+    const loaded = running.progress?.loaded;
+    return {
+      status: 'loading',
+      progress: total && total > 0 && loaded !== undefined ? Math.min(1, loaded / total) : null,
+    };
+  }
+  return { status: 'none', progress: 0 };
 }
 
 function rememberBytes(key: string, data: ArrayBuffer): void {
@@ -50,6 +95,9 @@ function rememberBytes(key: string, data: ArrayBuffer): void {
 
 export function clearBookSourceCache(): void {
   memoryCache.clear();
+  for (const running of inflight.values()) running.controller.abort();
+  inflight.clear();
+  notifyCache();
 }
 
 /** Opens a book once for the whole app: local OPFS copy first, then an in-memory LRU, then Jellyfin. */
@@ -74,19 +122,53 @@ export async function loadBookBytes(
   if (!online || !session) throw new BookSourceError('offline');
 
   const running = inflight.get(key);
-  if (running) return { data: await running, source: 'memory' };
+  if (running) {
+    if (running.progress) onProgress?.(running.progress);
+    if (!onProgress) return { data: await running.promise, source: 'memory' };
+    running.listeners.add(onProgress);
+    try {
+      return { data: await running.promise, source: 'memory' };
+    } finally {
+      running.listeners.delete(onProgress);
+    }
+  }
 
-  const request = (async () => {
-    const blob = await jf.fetchAuthorizedBlob(session, jf.downloadUrl(session, item.id), { signal, onProgress });
-    return blob.arrayBuffer();
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  const entry: InflightBook = {
+    promise: Promise.resolve(new ArrayBuffer(0)),
+    listeners: new Set(),
+    progress: null,
+    controller,
+  };
+  entry.promise = (async () => {
+    try {
+      const blob = await jf.fetchAuthorizedBlob(session, jf.downloadUrl(session, item.id), {
+        signal: controller.signal,
+        onProgress: (progress) => {
+          entry.progress = progress;
+          onProgress?.(progress);
+          for (const listener of entry.listeners) listener(progress);
+          notifyCache(false);
+        },
+      });
+      return blob.arrayBuffer();
+    } finally {
+      signal?.removeEventListener('abort', onExternalAbort);
+    }
   })();
-  inflight.set(key, request);
+  inflight.set(key, entry);
+  notifyCache();
   try {
-    const data = await request;
+    const data = await entry.promise;
     rememberBytes(key, data);
     return { data, source: 'network' };
   } finally {
-    inflight.delete(key);
+    if (inflight.get(key) === entry) inflight.delete(key);
+    notifyCache();
   }
 }
 

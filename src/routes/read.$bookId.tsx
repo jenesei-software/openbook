@@ -96,7 +96,6 @@ function ReadPage() {
       return;
     }
     let cancelled = false;
-    const controller = new AbortController();
     setSourceLoading(true);
     setSourceError(null);
     setSourceProgress(null);
@@ -109,12 +108,13 @@ function ReadPage() {
 
     (async () => {
       try {
+        // The fetch is intentionally detached from this component: closing the reader
+        // lets the book finish loading into the shared cache in the background.
         const { data: buffer } = await loadBookBytes({
           item,
           download,
           session: sessionRef.current,
           online,
-          signal: controller.signal,
           onProgress: ({ loaded, total }) => {
             if (!cancelled && total && total > 0) setSourceProgress(Math.min(1, loaded / total));
           },
@@ -138,7 +138,6 @@ function ReadPage() {
 
     return () => {
       cancelled = true;
-      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId, item?.id, item?.format, download?.status, download?.fileName, download?.etag, reloadKey, online]);
@@ -203,10 +202,10 @@ function ReadPage() {
     setViewError(message);
   }, []);
 
-  const closeReader = () => {
+  const closeReader = useCallback(() => {
     flushSave();
     void navigate({ to: '/book/$bookId', params: { bookId } });
-  };
+  }, [bookId, flushSave, navigate]);
 
   // Keyboard shortcuts.
   useEffect(() => {
@@ -227,6 +226,10 @@ function ReadPage() {
           viewRef.current?.clearSelection();
           return;
         }
+        if (sourceLoading || sourceError || viewError || !viewReady) {
+          closeReader();
+          return;
+        }
         return;
       }
       if (sheet || noteDraft) return;
@@ -240,7 +243,7 @@ function ReadPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sheet, noteDraft, selection]);
+  }, [sheet, noteDraft, selection, sourceLoading, sourceError, viewError, viewReady, closeReader]);
 
   // Keep the screen awake while reading.
   useEffect(() => {
@@ -546,14 +549,31 @@ function ReadPage() {
       <div className='ob-reader-stage' style={{ background: theme.bg }} onClick={handleStageClick}>
         {(sourceLoading || (showReader && !viewReady && !viewError)) && (
           <div
-            className='absolute inset-0 z-40 flex flex-col items-center justify-center gap-3'
+            className='absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 px-6'
             style={{ color: theme.fg, background: theme.bg }}
           >
+            <button
+              type='button'
+              onClick={closeReader}
+              className='absolute left-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium opacity-80 transition-opacity hover:opacity-100'
+              style={{
+                top: 'calc(8px + env(safe-area-inset-top))',
+                borderColor: `${theme.fg}26`,
+                background: theme.bg,
+                color: theme.fg,
+              }}
+            >
+              <ArrowLeft size={16} />
+              {t('common.back')}
+            </button>
             <Loader size='lg' color='current' />
             <span className='text-sm opacity-80'>
               {t('reader.loading')}
               {sourceLoading && sourceProgress !== null ? ` ${Math.round(sourceProgress * 100)}%` : ''}
             </span>
+            {sourceLoading && (
+              <span className='max-w-xs text-center text-xs opacity-60'>{t('reader.loadingBackground')}</span>
+            )}
           </div>
         )}
 

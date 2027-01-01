@@ -40,6 +40,7 @@ import {
   setFavoriteLocal,
   setPlayedLocal,
 } from '../lib/data/sync';
+import { useBookCacheState } from '../lib/data/use-book-cache';
 import { useI18n } from '../lib/i18n/i18n';
 import { detectLanguage, languageLabel } from '../lib/i18n/language';
 import { extensionFor } from '../lib/jellyfin/types';
@@ -71,6 +72,7 @@ function BookPage() {
   });
 
   const item = items.find((row) => row.id === bookId);
+  const cacheState = useBookCacheState(item);
   const progress = progressMap.get(bookId);
   const download = downloadsMap.get(bookId);
   const itemAnnotations = useMemo(
@@ -133,6 +135,8 @@ function BookPage() {
   const percent = readPercent(progress, item);
   const status = deviceStatusOf(download, item);
   const finished = isFinished(percent);
+  const showCacheState =
+    status !== 'available' && status !== 'outdated' && status !== 'downloading' && status !== 'queued';
 
   const openReader = () => {
     void navigate({
@@ -301,6 +305,34 @@ function BookPage() {
                 <span className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--danger-soft,rgba(220,38,38,0.12))] px-2.5 py-1 text-[var(--danger)]'>
                   <AlertTriangle size={13} />
                   {t('status.missing')}
+                </span>
+              )}
+              {showCacheState && cacheState.status === 'loading' && (
+                <span
+                  className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]'
+                  title={t('book.cacheLoadingHint')}
+                >
+                  <Loader size={13} color='current' />
+                  {cacheState.progress !== null
+                    ? t('book.cacheLoading', { percent: Math.round(cacheState.progress * 100) })
+                    : t('book.cacheLoadingUnknown')}
+                </span>
+              )}
+              {showCacheState && cacheState.status === 'cached' && (
+                <span
+                  className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]'
+                  title={t('book.inCacheHint')}
+                >
+                  <Download size={13} />
+                  {t('book.inCache')}
+                </span>
+              )}
+              {showCacheState && cacheState.status === 'none' && (
+                <span
+                  className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'
+                  title={t('book.notInCacheHint')}
+                >
+                  {t('book.notInCache')}
                 </span>
               )}
               {pending > 0 && (

@@ -238,9 +238,10 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
           applyContentStyles(contents, settingsRef.current, themeRef.current);
           try {
             const frame = contents.document.defaultView?.frameElement as HTMLElement | null;
-            contents.document.addEventListener('click', (event: MouseEvent) => {
-              const target = event.target as HTMLElement | null;
-              if (target?.closest('a')) return;
+            const doc = contents.document as Document;
+            const handleTap = (clientX: number, target: EventTarget | null) => {
+              const element = target as HTMLElement | null;
+              if (element?.closest?.('a')) return;
               try {
                 const selected = String(contents.window.getSelection()?.toString() ?? '').trim();
                 if (selected) return;
@@ -254,7 +255,7 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
                 callbacksRef.current.onToggleChrome?.();
                 return;
               }
-              const relative = (event.clientX - rect.left) / rect.width;
+              const relative = (clientX - rect.left) / rect.width;
               if (settingsRef.current.flow !== 'paged') {
                 callbacksRef.current.onToggleChrome?.();
                 return;
@@ -271,10 +272,50 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
                 } catch {
                   // Ignore.
                 }
-              } else if (relative >= 0.28 && relative <= 0.72) {
+              } else {
                 callbacksRef.current.onToggleChrome?.();
               }
-            });
+            };
+
+            // Use pointer events in the capture phase: epub.js' own touch handlers can swallow
+            // synthetic click events on mobile, so click alone is not reliable inside its iframes.
+            if ('PointerEvent' in contents.window) {
+              let down: { x: number; y: number; time: number; id: number } | null = null;
+              doc.addEventListener(
+                'pointerdown',
+                (event: PointerEvent) => {
+                  if (event.isPrimary === false) return;
+                  if (event.pointerType === 'mouse' && event.button !== 0) return;
+                  down = { x: event.clientX, y: event.clientY, time: Date.now(), id: event.pointerId };
+                },
+                true,
+              );
+              doc.addEventListener(
+                'pointerup',
+                (event: PointerEvent) => {
+                  if (!down || event.pointerId !== down.id) {
+                    down = null;
+                    return;
+                  }
+                  const dx = Math.abs(event.clientX - down.x);
+                  const dy = Math.abs(event.clientY - down.y);
+                  const dt = Date.now() - down.time;
+                  down = null;
+                  if (dx > 10 || dy > 10 || dt > 600) return;
+                  handleTap(event.clientX, event.target);
+                },
+                true,
+              );
+              doc.addEventListener(
+                'pointercancel',
+                () => {
+                  down = null;
+                },
+                true,
+              );
+            } else {
+              doc.addEventListener('click', (event: MouseEvent) => handleTap(event.clientX, event.target), true);
+            }
           } catch {
             // Ignore listener failures in sandboxed frames.
           }

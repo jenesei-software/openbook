@@ -13,6 +13,7 @@ import type { ItemRow, ProgressRow } from '../lib/db';
 import { useI18n } from '../lib/i18n';
 import { useDownloadsMap, useItems, useProgressMap } from '../lib/queries';
 import { isFinished, isReading, readPercent } from '../lib/status';
+import type { FilterId, SortId } from './_app.library';
 
 export const Route = createFileRoute('/_app/')({
   component: HomePage,
@@ -27,12 +28,14 @@ function ShelfSection({
   title,
   items,
   total,
+  search,
   progressMap,
   downloadsMap,
 }: {
   title: string;
   items: ItemRow[];
   total?: number;
+  search?: { filter?: FilterId; sort?: SortId; view?: 'flat' };
   progressMap: Map<string, ProgressRow>;
   downloadsMap: ReturnType<typeof useDownloadsMap>;
 }) {
@@ -42,7 +45,11 @@ function ShelfSection({
       <div className='mb-3 flex items-center justify-between gap-2'>
         <h2 className='text-lg font-bold tracking-tight sm:text-xl'>{title}</h2>
         {total !== undefined && total > items.length && (
-          <Link to='/library' className='flex items-center gap-0.5 text-sm font-medium text-[var(--accent)]'>
+          <Link
+            to='/library'
+            search={search}
+            className='flex items-center gap-0.5 text-sm font-medium text-[var(--accent)]'
+          >
             {total}
             <ChevronRight size={16} />
           </Link>
@@ -130,6 +137,7 @@ function HomePage() {
           title={t('home.continue')}
           items={sections.reading.slice(0, 12)}
           total={sections.reading.length}
+          search={{ filter: 'reading' }}
           progressMap={progressMap}
           downloadsMap={downloadsMap}
         />
@@ -144,6 +152,7 @@ function HomePage() {
         title={t('home.recentlyRead')}
         items={sections.recentlyRead.slice(0, 12)}
         total={sections.recentlyRead.length}
+        search={{ filter: 'finished' }}
         progressMap={progressMap}
         downloadsMap={downloadsMap}
       />
@@ -152,6 +161,7 @@ function HomePage() {
         title={t('home.recent')}
         items={sections.recent.slice(0, 12)}
         total={sections.recent.length}
+        search={{ sort: 'added', view: 'flat' }}
         progressMap={progressMap}
         downloadsMap={downloadsMap}
       />
@@ -159,6 +169,7 @@ function HomePage() {
         title={t('home.favorites')}
         items={sections.favorites.slice(0, 12)}
         total={sections.favorites.length}
+        search={{ filter: 'favorites' }}
         progressMap={progressMap}
         downloadsMap={downloadsMap}
       />

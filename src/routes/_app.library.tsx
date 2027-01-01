@@ -17,9 +17,21 @@ import { useDownloadsMap, useFoldersList, useItems, useProgressMap } from '../li
 import { useSettingsStore } from '../lib/settings';
 import { deviceStatusOf, isFinished, isReading, readPercent } from '../lib/status';
 
+export type FilterId = 'all' | 'reading' | 'unread' | 'favorites' | 'finished' | 'onDevice' | 'outdated';
+export type SortId = 'title' | 'added' | 'year' | 'author' | 'progress';
+type GroupId = 'none' | 'genre' | 'author' | 'series' | 'year' | 'format';
+
+const FILTER_IDS: FilterId[] = ['all', 'reading', 'unread', 'favorites', 'finished', 'onDevice', 'outdated'];
+const SORT_IDS: SortId[] = ['title', 'added', 'year', 'author', 'progress'];
+
 export const Route = createFileRoute('/_app/library')({
-  validateSearch: (search: Record<string, unknown>): { folder?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { folder?: string; filter?: FilterId; sort?: SortId; view?: 'flat' } => ({
     folder: typeof search.folder === 'string' && search.folder ? search.folder : undefined,
+    filter: FILTER_IDS.includes(search.filter as FilterId) ? (search.filter as FilterId) : undefined,
+    sort: SORT_IDS.includes(search.sort as SortId) ? (search.sort as SortId) : undefined,
+    view: search.view === 'flat' ? 'flat' : undefined,
   }),
   component: LibraryPage,
   pendingComponent: LibraryPagePending,
@@ -28,10 +40,6 @@ export const Route = createFileRoute('/_app/library')({
 function LibraryPagePending() {
   return <LibrarySkeleton />;
 }
-
-type FilterId = 'all' | 'reading' | 'unread' | 'favorites' | 'finished' | 'onDevice' | 'outdated';
-type SortId = 'title' | 'added' | 'year' | 'author' | 'progress';
-type GroupId = 'none' | 'genre' | 'author' | 'series' | 'year' | 'format';
 
 const FILTERS: Array<{ id: FilterId; labelKey: string }> = [
   { id: 'all', labelKey: 'library.filterAll' },
@@ -75,7 +83,7 @@ type GridRow =
 function LibraryPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { folder: folderParam } = Route.useSearch();
+  const { folder: folderParam, filter: filterParam, sort: sortParam, view: viewParam } = Route.useSearch();
   const { online, syncing, initialized, refreshLibrary } = useAuth();
   const items = useItems();
   const folders = useFoldersList();
@@ -84,9 +92,16 @@ function LibraryPage() {
   const { gridColumns, preserveFolders } = useSettingsStore();
 
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<FilterId>('all');
-  const [sort, setSort] = useState<SortId>('title');
+  const [filter, setFilter] = useState<FilterId>(filterParam ?? 'all');
+  const [sort, setSort] = useState<SortId>(sortParam ?? 'title');
   const [group, setGroup] = useState<GroupId>('none');
+
+  useEffect(() => {
+    if (filterParam) setFilter(filterParam);
+  }, [filterParam]);
+  useEffect(() => {
+    if (sortParam) setSort(sortParam);
+  }, [sortParam]);
 
   const folderById = useMemo(() => new Map(folders.map((row) => [row.id, row])), [folders]);
 
@@ -149,11 +164,12 @@ function LibraryPage() {
   const grouped = group !== 'none';
   const needle = query.trim().toLowerCase();
   const searching = needle !== '';
-  const flatMode = !preserveFolders;
+  const forceFlat = viewParam === 'flat';
+  const flatMode = !preserveFolders || forceFlat;
   const filterActive = filter !== 'all';
   // Folders stay the base view. Filters work inside the current folder (including its
   // subfolders) and keep the breadcrumbs; only a library-wide search hides them.
-  const showFolderView = preserveFolders && !searching && !filterActive;
+  const showFolderView = preserveFolders && !flatMode && !searching && !filterActive;
 
   const visibleFolders = useMemo(() => {
     if (!showFolderView) return [];
@@ -369,7 +385,7 @@ function LibraryPage() {
         actions={<RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />}
       />
 
-      {preserveFolders && !searching && breadcrumbs.length > 0 && (
+      {preserveFolders && !forceFlat && !searching && breadcrumbs.length > 0 && (
         <nav aria-label='Breadcrumbs' className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
           {breadcrumbs.map((crumb, index) => {
             const last = index === breadcrumbs.length - 1;
@@ -481,7 +497,7 @@ function LibraryPage() {
             <BookGridSkeleton columns={columns} rows={2} />
           ) : (
             <StateView
-              icon={!grouped && isRootView ? <Folder size={26} /> : <Search size={26} />}
+              icon={!grouped && isRootView && showFolderView ? <Folder size={26} /> : <Search size={26} />}
               title={emptyTitle}
               minHeight='calc(100dvh - 290px)'
               contained={false}

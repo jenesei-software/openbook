@@ -99,9 +99,9 @@ export function HomeSkeleton() {
 
 export function BookDetailSkeleton() {
   return (
-    <div className='flex flex-col gap-5' role='status' aria-label='Loading'>
-      <Skeleton className='h-8 w-32 rounded-full' />
-      <div className='rounded-[calc(var(--radius)*1.5)] border border-[var(--border)] bg-[var(--surface)] p-5'>
+    <div className='-mx-4 flex flex-col gap-5 sm:mx-0' role='status' aria-label='Loading'>
+      <Skeleton className='mx-4 h-8 w-32 rounded-full sm:mx-0' />
+      <div className='rounded-[calc(var(--radius)*1.5)] border border-[var(--border)] bg-[var(--surface)] p-5 max-sm:!rounded-none max-sm:!border-0'>
         <div className='flex flex-col gap-5 sm:flex-row sm:items-start'>
           <Skeleton className='mx-auto aspect-[2/3] w-[170px] shrink-0 rounded-[calc(var(--radius)*1.5)] sm:mx-0 sm:w-[190px]' />
           <div className='flex min-w-0 flex-1 flex-col gap-3'>
@@ -125,7 +125,7 @@ export function BookDetailSkeleton() {
           </div>
         </div>
       </div>
-      <div className='rounded-[calc(var(--radius)*1.5)] border border-[var(--border)] bg-[var(--surface)] p-5'>
+      <div className='rounded-[calc(var(--radius)*1.5)] border border-[var(--border)] bg-[var(--surface)] p-5 max-sm:!rounded-none max-sm:!border-0'>
         <Skeleton className='h-5 w-28' />
         <Skeleton className='mt-3 h-4 w-full' />
         <Skeleton className='mt-2 h-4 w-5/6' />

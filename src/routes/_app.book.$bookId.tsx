@@ -217,15 +217,15 @@ function BookPage() {
   ];
 
   return (
-    <div className='flex flex-col gap-5'>
-      <div>
+    <div className='-mx-4 flex flex-col gap-5 sm:mx-0'>
+      <div className='px-4 sm:px-0'>
         <Button variant='light' onClick={() => void navigate({ to: '/library' })}>
           <ArrowLeft size={16} />
           {t('library.title')}
         </Button>
       </div>
 
-      <Card withBorder p='lg' radius='md'>
+      <Card withBorder p='lg' radius='md' className='max-sm:!rounded-none max-sm:!border-0'>
         <div className='flex flex-col gap-5 sm:flex-row sm:items-start'>
           <div className='mx-auto w-[170px] shrink-0 sm:mx-0 sm:w-[190px]'>
             <BookCover
@@ -379,20 +379,20 @@ function BookPage() {
       </Card>
 
       {status === 'outdated' && (
-        <div className='flex items-start gap-2 rounded-xl bg-[var(--warning-soft,rgba(217,119,6,0.14))] px-3 py-2.5 text-sm text-[var(--warning,#b45309)]'>
+        <div className='flex items-start gap-2 rounded-xl bg-[var(--warning-soft,rgba(217,119,6,0.14))] px-3 py-2.5 text-sm text-[var(--warning,#b45309)] max-sm:rounded-none max-sm:px-4'>
           <CloudUpload size={18} className='mt-0.5 shrink-0' />
           <span>{t('book.outdatedHint')}</span>
         </div>
       )}
       {status === 'missing' && (
-        <div className='flex items-start gap-2 rounded-xl bg-[var(--danger-soft,rgba(220,38,38,0.12))] px-3 py-2.5 text-sm text-[var(--danger)]'>
+        <div className='flex items-start gap-2 rounded-xl bg-[var(--danger-soft,rgba(220,38,38,0.12))] px-3 py-2.5 text-sm text-[var(--danger)] max-sm:rounded-none max-sm:px-4'>
           <AlertTriangle size={18} className='mt-0.5 shrink-0' />
           <span>{t('book.missingHint')}</span>
         </div>
       )}
 
       {overview.content && (
-        <Card withBorder p='lg' radius='md'>
+        <Card withBorder p='lg' radius='md' className='max-sm:!rounded-none max-sm:!border-0'>
           <h2 className='mb-2 text-base font-bold'>{t('book.overview')}</h2>
           {overview.isHtml ? (
             // Sanitized in sanitizeOverview(): only safe formatting tags survive.
@@ -410,7 +410,7 @@ function BookPage() {
       )}
 
       <div className='grid gap-4 lg:grid-cols-2'>
-        <Card withBorder p='lg' radius='md'>
+        <Card withBorder p='lg' radius='md' className='max-sm:!rounded-none max-sm:!border-0'>
           <h2 className='mb-3 text-base font-bold'>{t('book.details')}</h2>
           <dl className='divide-y divide-[var(--separator)] text-sm'>
             {detailRows.map((row) => (
@@ -442,7 +442,7 @@ function BookPage() {
           )}
         </Card>
 
-        <Card withBorder p='lg' radius='md'>
+        <Card withBorder p='lg' radius='md' className='max-sm:!rounded-none max-sm:!border-0'>
           <h2 className='mb-3 text-base font-bold'>{t('book.annotations')}</h2>
           {itemAnnotations.length === 0 ? (
             <p className='text-sm text-[var(--muted)]'>{t('book.noAnnotations')}</p>

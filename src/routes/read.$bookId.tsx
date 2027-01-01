@@ -6,6 +6,7 @@ import { useAuth } from '../lib/app/auth';
 import { READER_THEMES, type ReaderSettings, useSettingsStore } from '../lib/app/settings';
 import { BookSourceError, loadBookBytes } from '../lib/data/book-source';
 import type { AnnotationRow } from '../lib/data/db';
+import { saveBookBytesOffline } from '../lib/data/downloads';
 import { useAnnotationList, useDownloadsMap, useItems, useProgressMap } from '../lib/data/queries';
 import { removeAnnotation, saveProgressLocal, upsertAnnotation } from '../lib/data/sync';
 import { useI18n } from '../lib/i18n/i18n';
@@ -47,7 +48,7 @@ function ReadPage() {
   const downloadsMap = useDownloadsMap();
   const progressMap = useProgressMap();
   const annotationsAll = useAnnotationList();
-  const { getReaderSettings, setReaderSettings } = useSettingsStore();
+  const { autoSave, getReaderSettings, setReaderSettings } = useSettingsStore();
 
   const item = items.find((row) => row.id === bookId);
   const download = downloadsMap.get(bookId);
@@ -85,6 +86,8 @@ function ReadPage() {
   const saveTimerRef = useRef<number | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const autoSaveRef = useRef(autoSave);
+  autoSaveRef.current = autoSave;
 
   const format = item?.format ?? 'unknown';
   const printMode = item ? (format === 'pdf' || format === 'cbz' || format === 'cbr' ? 'paged-media' : 'epub') : 'epub';
@@ -110,7 +113,7 @@ function ReadPage() {
       try {
         // The fetch is intentionally detached from this component: closing the reader
         // lets the book finish loading into the shared cache in the background.
-        const { data: buffer } = await loadBookBytes({
+        const { data: buffer, source } = await loadBookBytes({
           item,
           download,
           session: sessionRef.current,
@@ -119,6 +122,9 @@ function ReadPage() {
             if (!cancelled && total && total > 0) setSourceProgress(Math.min(1, loaded / total));
           },
         });
+        if (autoSaveRef.current && source !== 'local') {
+          void saveBookBytesOffline(item, buffer);
+        }
         if (cancelled) return;
         const savedLocation = search.loc || progressMap.get(bookId)?.location || undefined;
         const savedPercent = progressMap.get(bookId)?.percent ?? item.serverPercent ?? 0;
@@ -139,8 +145,10 @@ function ReadPage() {
     return () => {
       cancelled = true;
     };
+    // Download-row changes are intentionally not dependencies: auto-save updates that row
+    // right after loading, and re-running this effect would reload the book on open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookId, item?.id, item?.format, download?.status, download?.fileName, download?.etag, reloadKey, online]);
+  }, [bookId, item?.id, item?.format, reloadKey, online]);
 
   const flushSave = useCallback(() => {
     const latest = lastLocRef.current;

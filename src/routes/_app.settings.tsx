@@ -55,10 +55,12 @@ function Field({ label, children, className }: { label: string; children: ReactN
 
 function ToggleRow({
   label,
+  description,
   checked,
   onChange,
 }: {
   label: string;
+  description?: string;
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
@@ -73,7 +75,10 @@ function ToggleRow({
         onChange(!checked);
       }}
     >
-      <span className='min-w-0'>{label}</span>
+      <span className='min-w-0'>
+        <span className='block'>{label}</span>
+        {description && <span className='mt-0.5 block text-xs text-[var(--muted)]'>{description}</span>}
+      </span>
       <Switch aria-label={label} checked={checked} onChange={onChange} />
     </div>
   );
@@ -83,10 +88,12 @@ function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const {
     appearance,
+    autoSave,
     gridColumns,
     preserveFolders,
     readerDefaults,
     updateAppearance,
+    updateAutoSave,
     updateGridColumns,
     updatePreserveFolders,
     updateReaderDefaults,
@@ -400,6 +407,12 @@ function SettingsPage() {
 
       <SectionCard title={t('settings.storage')} description={t('settings.storageHint')}>
         <div className='flex flex-col gap-3'>
+          <ToggleRow
+            label={t('settings.autoSave')}
+            description={t('settings.autoSaveHint')}
+            checked={autoSave}
+            onChange={(value: boolean) => updateAutoSave(value)}
+          />
           <StorageMeter used={usedBytes} quota={usage?.quota ?? 0} className='max-w-[420px]' />
           <div className='flex flex-wrap gap-2'>
             <Button variant='default' loading={checking || syncing} onClick={() => void checkUpdates()}>

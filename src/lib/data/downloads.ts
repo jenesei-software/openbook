@@ -1,9 +1,10 @@
 import * as jf from '../jellyfin/client';
 import { extensionFor } from '../jellyfin/types';
 import { type DownloadRow, getDb, type ItemRow, wait } from './db';
-import { bookFileName, deleteBookFile, hasBookFile, listBookFiles, openBookWritable } from './opfs';
+import { bookFileName, deleteBookFile, hasBookFile, listBookFiles, openBookWritable, writeBookBytes } from './opfs';
 
 const active = new Map<string, AbortController>();
+const autoSaving = new Set<string>();
 
 function fileNameFor(item: Pick<ItemRow, 'id' | 'format' | 'path'>): string {
   return bookFileName(item.id, extensionFor(item.format, item));
@@ -130,6 +131,58 @@ function itemIdOf(item: { id: string }): string {
 export function cancelDownload(itemId: string): void {
   const controller = active.get(itemId);
   if (controller) controller.abort();
+}
+
+/**
+ * Saves bytes that were already fetched for reading into the persistent offline copy.
+ * Used by auto-save so opening a book does not download it a second time.
+ */
+export async function saveBookBytesOffline(item: ItemRow, data: ArrayBuffer): Promise<boolean> {
+  const db = getDb();
+  const itemId = item.id;
+  if (!data.byteLength || active.has(itemId) || autoSaving.has(itemId)) return false;
+  const existing = db.downloads.get(itemId);
+  if (existing?.status === 'done' && existing.etag === item.etag && existing.format === item.format) {
+    return false;
+  }
+
+  const fileName = fileNameFor(item);
+  autoSaving.add(itemId);
+  try {
+    await writeBookBytes(fileName, data);
+    if (existing?.fileName && existing.fileName !== fileName) {
+      await deleteBookFile(existing.fileName);
+    }
+    const now = Date.now();
+    const bytes = data.byteLength;
+    const row: DownloadRow = {
+      itemId,
+      format: item.format,
+      fileName,
+      size: item.size || bytes,
+      bytes,
+      progress: 1,
+      etag: item.etag,
+      mediaSourceId: existing?.mediaSourceId ?? null,
+      downloadedAt: now,
+      status: 'done',
+      error: null,
+      checkedAt: now,
+    };
+    if (db.downloads.has(itemId)) {
+      db.downloads.update(itemId, (draft) => {
+        Object.assign(draft, row);
+      });
+    } else {
+      db.downloads.insert(row);
+    }
+    return true;
+  } catch {
+    // Auto-save is best-effort: reading continues even if storage is full or unavailable.
+    return false;
+  } finally {
+    autoSaving.delete(itemId);
+  }
 }
 
 export async function deleteDownload(itemId: string): Promise<void> {

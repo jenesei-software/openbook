@@ -62,6 +62,7 @@ const APPEARANCE_KEY = 'appearance';
 const GRID_KEY = 'gridColumns';
 const READER_DEFAULTS_KEY = 'readerDefaults';
 const FOLDERS_KEY = 'preserveFolders';
+const AUTO_SAVE_KEY = 'autoSaveBooks';
 
 function parse<T>(value: string | undefined, fallback: T): T {
   if (!value) return fallback;
@@ -145,6 +146,15 @@ export function useSettingsStore() {
       return true;
     }
   }, [byKey]);
+  const autoSave = useMemo(() => {
+    const raw = byKey.get(AUTO_SAVE_KEY);
+    if (raw === undefined) return true;
+    try {
+      return JSON.parse(raw) !== false;
+    } catch {
+      return true;
+    }
+  }, [byKey]);
 
   const write = useCallback((key: string, value: unknown) => {
     const db = getDb();
@@ -164,6 +174,7 @@ export function useSettingsStore() {
   );
   const updateGridColumns = useCallback((value: number | 'auto') => write(GRID_KEY, value), [write]);
   const updatePreserveFolders = useCallback((value: boolean) => write(FOLDERS_KEY, value), [write]);
+  const updateAutoSave = useCallback((value: boolean) => write(AUTO_SAVE_KEY, value), [write]);
   const updateReaderDefaults = useCallback(
     (patch: Partial<ReaderSettings>) => write(READER_DEFAULTS_KEY, { ...readerDefaults, ...patch }),
     [readerDefaults, write],
@@ -179,10 +190,12 @@ export function useSettingsStore() {
 
   return {
     appearance,
+    autoSave,
     gridColumns,
     preserveFolders,
     readerDefaults,
     updateAppearance,
+    updateAutoSave,
     updateGridColumns,
     updatePreserveFolders,
     updateReaderDefaults,

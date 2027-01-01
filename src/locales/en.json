@@ -273,6 +273,8 @@
   "settings.readerHint": "These defaults apply to books you have not opened yet. Per-book settings are saved as you read.",
   "settings.storage": "Storage & sync",
   "settings.storageHint": "Downloaded books are stored by your browser. Clearing site data removes them.",
+  "settings.autoSave": "Auto-save books",
+  "settings.autoSaveHint": "Books you open are automatically saved for offline reading.",
   "settings.persistentStorage": "Keep storage persistent",
   "settings.persistentRequest": "Ask browser to keep downloads",
   "settings.clearData": "Clear local data",

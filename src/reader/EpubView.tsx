@@ -238,7 +238,6 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
         rendition.hooks.content.register((contents: any) => {
           applyContentStyles(contents, settingsRef.current, themeRef.current);
           try {
-            const frame = contents.document.defaultView?.frameElement as HTMLElement | null;
             const doc = contents.document as Document;
             const handleTap = (clientX: number, target: EventTarget | null) => {
               const element = target as HTMLElement | null;
@@ -249,14 +248,15 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
               } catch {
                 // Selection not readable; continue with the tap.
               }
-              const rect = frame?.getBoundingClientRect();
-              if (!rect || rect.width <= 0) return;
+              // Coordinates inside a sandboxed epub.js iframe are local to its viewport
+              // (window.frameElement is inaccessible there), so only the iframe width matters.
+              const width = Number(contents.window?.innerWidth) || 1;
               // While the reader controls are visible, any tap on the page just hides them.
               if (callbacksRef.current.chromeVisible) {
                 callbacksRef.current.onToggleChrome?.();
                 return;
               }
-              const relative = (clientX - rect.left) / rect.width;
+              const relative = clientX / width;
               if (settingsRef.current.flow !== 'paged') {
                 callbacksRef.current.onToggleChrome?.();
                 return;

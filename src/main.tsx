@@ -66,7 +66,10 @@ function registerServiceWorker() {
   }
   window.addEventListener('load', () => {
     const base = import.meta.env.BASE_URL;
-    void navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => undefined);
+    void navigator.serviceWorker
+      .register(`${base}sw.js`, { scope: base, updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch(() => undefined);
   });
 }
 

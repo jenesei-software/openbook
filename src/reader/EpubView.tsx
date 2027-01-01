@@ -317,6 +317,45 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
             } else {
               doc.addEventListener('click', (event: MouseEvent) => handleTap(event.clientX, event.target), true);
             }
+
+            // iOS WebKit sometimes delivers only touch events inside sandboxed iframes.
+            let touchStart: { x: number; y: number; time: number } | null = null;
+            let lastPointer = 0;
+            doc.addEventListener(
+              'pointerup',
+              () => {
+                lastPointer = Date.now();
+              },
+              true,
+            );
+            doc.addEventListener(
+              'touchstart',
+              (event: TouchEvent) => {
+                if (event.touches.length !== 1) return;
+                const t = event.touches[0];
+                touchStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+              },
+              { capture: true, passive: true },
+            );
+            doc.addEventListener(
+              'touchend',
+              (event: TouchEvent) => {
+                if (Date.now() - lastPointer < 500) return;
+                if (!touchStart || event.changedTouches.length !== 1) {
+                  touchStart = null;
+                  return;
+                }
+                const t = event.changedTouches[0];
+                const dx = Math.abs(t.clientX - touchStart.x);
+                const dy = Math.abs(t.clientY - touchStart.y);
+                const dt = Date.now() - touchStart.time;
+                const target = event.target;
+                touchStart = null;
+                if (dx > 12 || dy > 12 || dt > 600) return;
+                handleTap(t.clientX, target);
+              },
+              { capture: true, passive: true },
+            );
           } catch {
             // Ignore listener failures in sandboxed frames.
           }

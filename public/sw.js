@@ -1,5 +1,5 @@
 /* OpenBook service worker: offline app shell + cached hashed assets. */
-const CACHE_NAME = 'openbook-shell-v2';
+const CACHE_NAME = 'openbook-shell-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -33,7 +33,9 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         const cache = await caches.open(CACHE_NAME);
         try {
-          const fresh = await fetch(request);
+          // Bypass the HTTP cache: GitHub Pages caches index.html for minutes and would
+          // otherwise keep pointing the installed app at an outdated bundle.
+          const fresh = await fetch(request, { cache: 'no-store' });
           if (isCacheable(fresh)) void cache.put(request, fresh.clone());
           return fresh;
         } catch {

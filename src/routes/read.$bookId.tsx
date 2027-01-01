@@ -90,6 +90,7 @@ function ReadPage() {
   const [sourceLoading, setSourceLoading] = useState(true);
   const [sourceProgress, setSourceProgress] = useState<number | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
+  const [viewReady, setViewReady] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [loc, setLoc] = useState<ReaderLocation | null>(null);
   const [toc, setToc] = useState<TocItem[]>([]);
@@ -123,6 +124,7 @@ function ReadPage() {
     setSourceLoading(true);
     setSourceError(null);
     setSourceProgress(null);
+    setViewReady(false);
     setData(null);
     setLoc(null);
     setToc([]);
@@ -206,6 +208,10 @@ function ReadPage() {
 
   const handleSelection = useCallback((next: ReaderSelection | null) => {
     setSelection(next);
+  }, []);
+
+  const handleViewReady = useCallback(() => {
+    setViewReady(true);
   }, []);
 
   const handleSearchResults = useCallback((token: number, hits: SearchHit[], done: boolean) => {
@@ -566,12 +572,15 @@ function ReadPage() {
       <div key={theme.bg} className='ob-status-tint' style={{ backgroundColor: theme.bg }} aria-hidden='true' />
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tap zones turn pages and toggle reader chrome */}
       <div className='ob-reader-stage' style={{ background: theme.bg }} onClick={handleStageClick}>
-        {sourceLoading && (
-          <div className='flex h-full w-full flex-col items-center justify-center gap-3' style={{ color: theme.fg }}>
+        {(sourceLoading || (showReader && !viewReady && !viewError)) && (
+          <div
+            className='absolute inset-0 z-40 flex flex-col items-center justify-center gap-3'
+            style={{ color: theme.fg, background: theme.bg }}
+          >
             <Loader size='lg' color='current' />
             <span className='text-sm opacity-80'>
               {t('reader.loading')}
-              {sourceProgress !== null ? ` ${Math.round(sourceProgress * 100)}%` : ''}
+              {sourceLoading && sourceProgress !== null ? ` ${Math.round(sourceProgress * 100)}%` : ''}
             </span>
           </div>
         )}
@@ -649,6 +658,7 @@ function ReadPage() {
             initialLocation={startRef.current.location}
             initialPercent={startRef.current.percent}
             annotations={annotations}
+            onReady={handleViewReady}
             onLocation={handleLocation}
             onToc={setToc}
             onSelection={handleSelection}
@@ -666,6 +676,7 @@ function ReadPage() {
             theme={theme}
             initialLocation={startRef.current.location}
             initialPercent={startRef.current.percent}
+            onReady={handleViewReady}
             onLocation={handleLocation}
             onToc={setToc}
             onSearchResults={handleSearchResults}
@@ -682,6 +693,7 @@ function ReadPage() {
             theme={theme}
             initialLocation={startRef.current.location}
             initialPercent={startRef.current.percent}
+            onReady={handleViewReady}
             onLocation={handleLocation}
             onToc={setToc}
             onError={handleViewError}
@@ -690,7 +702,7 @@ function ReadPage() {
         )}
       </div>
 
-      {chrome && showReader && !sheet && !noteDraft && (
+      {chrome && showReader && viewReady && !sheet && !noteDraft && (
         <button
           type='button'
           aria-label={t('reader.close')}
@@ -700,7 +712,7 @@ function ReadPage() {
         />
       )}
 
-      {chrome && showReader && (
+      {chrome && showReader && viewReady && (
         <>
           <div
             className='ob-reader-top'

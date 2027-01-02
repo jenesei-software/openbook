@@ -545,7 +545,10 @@ function ReadPage() {
 
   const currentPage = loc?.page ?? 1;
   const totalPages = loc?.pageCount ?? null;
-  const pageIndicator = chrome && totalPages ? `${currentPage} ${t('common.of')} ${totalPages}` : String(currentPage);
+  // EPUB pagination is per spine section, so its "total" is only the current chapter;
+  // show the section-local page without presenting it as the whole book's page count.
+  const pageIndicator =
+    format !== 'epub' && chrome && totalPages ? `${currentPage} ${t('common.of')} ${totalPages}` : String(currentPage);
 
   return (
     <div
@@ -780,6 +783,7 @@ function ReadPage() {
         onClose={closeSheet}
         bookmarks={bookmarks}
         marks={marks}
+        showPage={format !== 'epub'}
         onOpen={(row) => {
           viewRef.current?.goTo(row.location);
           setSheet(null);

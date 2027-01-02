@@ -9,6 +9,7 @@ interface ReaderAnnotationsSheetProps {
   onClose: () => void;
   bookmarks: AnnotationRow[];
   marks: AnnotationRow[];
+  showPage?: boolean;
   onOpen: (row: AnnotationRow) => void;
   onDelete: (row: AnnotationRow) => void;
 }
@@ -18,6 +19,7 @@ export function ReaderAnnotationsSheet({
   onClose,
   bookmarks,
   marks,
+  showPage = true,
   onOpen,
   onDelete,
 }: ReaderAnnotationsSheetProps) {
@@ -41,7 +43,12 @@ export function ReaderAnnotationsSheet({
                 getKey={(row) => row.id}
                 className='max-h-[26dvh]'
                 renderItem={(row) => (
-                  <AnnotationItem row={row} onOpen={() => onOpen(row)} onDelete={() => onDelete(row)} />
+                  <AnnotationItem
+                    row={row}
+                    showPage={showPage}
+                    onOpen={() => onOpen(row)}
+                    onDelete={() => onDelete(row)}
+                  />
                 )}
               />
             )}
@@ -59,7 +66,12 @@ export function ReaderAnnotationsSheet({
                 getKey={(row) => row.id}
                 className='max-h-[32dvh]'
                 renderItem={(row) => (
-                  <AnnotationItem row={row} onOpen={() => onOpen(row)} onDelete={() => onDelete(row)} />
+                  <AnnotationItem
+                    row={row}
+                    showPage={showPage}
+                    onOpen={() => onOpen(row)}
+                    onDelete={() => onDelete(row)}
+                  />
                 )}
               />
             )}

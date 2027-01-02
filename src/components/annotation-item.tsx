@@ -8,10 +8,11 @@ interface AnnotationItemProps {
   row: AnnotationRow;
   onOpen: () => void;
   onDelete: () => void;
+  showPage?: boolean;
   className?: string;
 }
 
-export function AnnotationItem({ row, onOpen, onDelete, className }: AnnotationItemProps) {
+export function AnnotationItem({ row, onOpen, onDelete, showPage = true, className }: AnnotationItemProps) {
   const { t, locale } = useI18n();
   const Icon = row.kind === 'bookmark' ? Bookmark : row.kind === 'highlight' ? Highlighter : StickyNote;
   const kindLabel =
@@ -49,7 +50,7 @@ export function AnnotationItem({ row, onOpen, onDelete, className }: AnnotationI
                 {row.chapter}
               </span>
             )}
-            {row.page ? (
+            {showPage && row.page ? (
               <span className='shrink-0 rounded-full bg-[var(--default)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]'>
                 {t('book.pageLabel', { page: row.page })}
               </span>

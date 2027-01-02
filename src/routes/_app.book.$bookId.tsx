@@ -288,6 +288,7 @@ function BookPage() {
     <AnnotationItem
       key={row.id}
       row={row}
+      showPage={item.format !== 'epub'}
       onOpen={() =>
         void navigate({
           to: '/read/$bookId',
@@ -344,7 +345,7 @@ function BookPage() {
               >
                 {formatLabel}
               </span>
-              {progress?.pageCount ? (
+              {item.format !== 'epub' && progress?.pageCount ? (
                 <span className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
                   {t('book.pagesCount', { count: progress.pageCount })}
                 </span>
@@ -439,7 +440,7 @@ function BookPage() {
                 />
                 <span className='text-xs text-[var(--muted)]'>
                   {t('book.percentRead', { percent: Math.round(percent * 100) })}
-                  {progress?.page && progress?.pageCount
+                  {item.format !== 'epub' && progress?.page && progress?.pageCount
                     ? ` · ${t('book.pageOf', { page: progress.page, total: progress.pageCount })}`
                     : ''}
                   {progress?.chapter ? ` · ${progress.chapter}` : ''}

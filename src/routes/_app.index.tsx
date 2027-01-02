@@ -45,7 +45,7 @@ function ShelfSection({
     <section className='min-w-0'>
       <div className='mb-3 flex items-center justify-between gap-2'>
         <h2 className='text-lg font-bold tracking-tight sm:text-xl'>{title}</h2>
-        {total !== undefined && (total > items.length || search?.source === 'local') && (
+        {total !== undefined && (
           <Link
             to='/library'
             search={search}

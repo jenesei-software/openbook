@@ -98,6 +98,8 @@ function CollectionsPage() {
                 </Button>
               ) : undefined
             }
+            minHeight='calc(100dvh - 290px)'
+            contained={false}
           />
         ) : (
           rows.map((row, rowIndex) => (

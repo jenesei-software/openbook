@@ -131,12 +131,19 @@ function HomePage() {
           mobileActions={mobileActions}
         />
         {localMode ? (
-          <StateView icon={<BookOpen size={26} />} title={t('library.emptyLocal')} />
+          <StateView
+            icon={<BookOpen size={26} />}
+            title={t('library.emptyLocal')}
+            minHeight='calc(100dvh - 290px)'
+            contained={false}
+          />
         ) : !online ? (
           <StateView
             icon={<WifiOff size={26} />}
             title={t('downloads.offline')}
             description={t('library.offlineHint')}
+            minHeight='calc(100dvh - 290px)'
+            contained={false}
           />
         ) : syncing || !initialized ? (
           <HomeSkeleton />
@@ -150,6 +157,8 @@ function HomePage() {
                 {t('library.refresh')}
               </Button>
             }
+            minHeight='calc(100dvh - 290px)'
+            contained={false}
           />
         )}
       </div>

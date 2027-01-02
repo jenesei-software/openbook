@@ -1,7 +1,7 @@
 ﻿import { readFile } from 'node:fs/promises';
 
-// Правило взято из forever-wedding: тексты интерфейса живут только в файлах локалей,
-// эталон — en.json; в каждой локали должен быть тот же набор ключей и непустые значения.
+// UI copy lives only in the locale files. en.json is the reference:
+// every locale must contain the same keys with non-empty string values.
 const localesDirectory = new URL('../src/locales/', import.meta.url);
 const referenceLocale = 'en';
 const locales = ['en', 'ru'];

@@ -2,8 +2,8 @@ import en from '../../locales/en.json';
 import ru from '../../locales/ru.json';
 
 /**
- * Тексты интерфейса лежат только в `src/locales/<locale>.json` (правило из forever-wedding).
- * Эталон — `en.json`; паритет ключей проверяет `pnpm locales:check`.
+ * UI copy lives only in `src/locales/<locale>.json`.
+ * `en.json` is the reference; key parity is enforced by `pnpm locales:check`.
  */
 export type MessageKey = keyof typeof ru;
 

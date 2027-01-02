@@ -11,9 +11,9 @@ const CHUNK_ERROR_PATTERNS = [
 ];
 
 /**
- * После деплоя старый таб может попытаться загрузить уже удалённый хешированный чанк.
- * Такую ошибку нельзя показывать пользователю — нужно один раз перезагрузить страницу
- * и получить свежий index.html с актуальными ассетами.
+ * After a deploy, an old tab may try to load a hashed chunk that no longer exists.
+ * This error should not be shown to the user — reload the page once to fetch a
+ * fresh index.html with the current asset hashes.
  */
 export function isStaleChunkError(error: unknown): boolean {
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? '');

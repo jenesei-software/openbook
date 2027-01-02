@@ -1,126 +1,172 @@
-﻿# OpenBook
+﻿<p align="center">
+  <img src="resources/icon.svg" width="96" height="96" alt="OpenBook icon" />
+</p>
 
-Локальное веб-приложение для чтения книг, комиксов и PDF из вашей библиотеки **Jellyfin**. Только фронтенд: свой бэкенд не нужен, все данные — в браузере, обмен с Jellyfin идёт напрямую.
+<h1 align="center">OpenBook</h1>
 
-## Возможности
+<p align="center">
+  A local-first PWA reader for books, comics and PDFs from your <strong>Jellyfin</strong> library.
+</p>
 
-- **Jellyfin**: вход по логину/паролю и Quick Connect, библиотека книг, обложки, избранное, прочитанное, синхронизация прогресса и аннотаций.
-- **Читалка**: EPUB (epub.js), PDF (pdf.js), CBZ (JSZip) и CBR (unrar WASM, WebAssembly). Собственный интерфейс на HeroUI: темы, шрифт, размер, межстрочный интервал, поля, выравнивание, страничный/прокручиваемый режим, RTL, приглушение сканов, вписать/по ширине, масштаб, разворот, оглавление, поиск, закладки, выделения и заметки.
-- **Скачивание**:
-  - «Скачать на устройство» — файл сохраняется в OPFS и читается без сети;
-  - «Сохранить файл на устройство» — оригинал сохраняется в файловую систему (File System Access API с прогрессом, иначе обычная загрузка браузера);
-  - честные статусы: `На устройстве`, `Устарело` (ETag файла на сервере изменился после скачивания), `Файл отсутствует`, `Ошибка`, `Ожидает синхронизации`.
-- **Синхронизация и офлайн**: TanStack DB (IndexedDB-коллекции) хранит книги, прогресс, аннотации, загрузки и очередь; изменения уходят в Jellyfin при возврате сети. Service worker кэширует оболочку приложения.
-- **PWA**: устанавливается на телефон и десктоп, тёмная/светлая тема, русский и английский языки.
+<p align="center">
+  <a href="https://jenesei-software.github.io/openbook/"><img alt="Live demo" src="https://img.shields.io/badge/Live%20demo-OpenBook-6D4AC4?style=for-the-badge" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" /></a>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white" />
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-ready-5A0FC8?style=for-the-badge" />
+</p>
 
-Поддерживаемые форматы: `epub`, `pdf`, `cbz`, `cbr`. Форматы `fb2`, `mobi`, `azw3` пока не открываются (показывается понятное сообщение).
+OpenBook is a frontend-only application: there is no backend to host, all data stays in your browser, and requests go directly to your Jellyfin server. It works offline, supports a local library without Jellyfin, and ships as an installable PWA.
 
-## Стек
+## Features
 
-- React 19, Vite 8, TanStack Router (file-based), TanStack Query, TanStack DB (`@tanstack/react-db` 1.0 RC), TanStack Virtual
-- HeroUI v3 + Tailwind CSS v4, lucide-react через реестр иконок
+- **Jellyfin integration** — password and Quick Connect sign-in, books library, covers, favorites, read state, reading progress and annotation sync, plus Jellyfin Collections (BoxSet).
+- **Local library** — upload EPUB, PDF, CBZ and CBR files without a server, organize them into folders, and extract covers and metadata automatically. Local books remain available after signing in to Jellyfin.
+- **Reader** — custom reading UI built on HeroUI for EPUB (`epub.js`), PDF (`pdf.js`), CBZ (`JSZip`) and CBR (`node-unrar-js` WASM).
+  - Themes: Original, Paper, Sepia, Bold, Quiet, Night.
+  - Typography: font, text size, line height, margins, justification and paged/scrolled flow.
+  - Layout: page/width fit, zoom, comic spreads and RTL.
+  - Tools: table of contents, search, bookmarks, highlights, notes, annotations sync and reading progress.
+  - Appearance can be stored per book or shared globally across all books.
+- **Offline downloads** — books are stored in OPFS and read without a network connection.
+  - Transparent statuses: on device, outdated (server ETag changed), missing file, error and pending sync.
+  - Auto-save stores already-fetched bytes for offline reading.
+  - Original files can also be saved to the device via the File System Access API or a regular browser download.
+- **Sync and offline queue** — TanStack DB stores books, folders, progress, annotations, downloads, collections and the sync queue in IndexedDB. Offline mutations are queued and flushed when the network returns.
+- **PWA** — installable on mobile and desktop, service worker app-shell caching, light/dark themes, and Russian/English UI.
+
+Supported formats: `epub`, `pdf`, `cbz`, `cbr`. The `fb2`, `mobi` and `azw3` formats are recognized but not rendered yet — OpenBook shows a clear unsupported-format message instead.
+
+## Tech stack
+
+- React 19, Vite 8, TanStack Router (file-based), TanStack Query, TanStack DB (`@tanstack/react-db`), TanStack Virtual
+- HeroUI v3, Tailwind CSS v4, `@onlymoein/liquidglass`, `lucide-react` via a shared icon registry
+- `epub.js`, `pdf.js`, `JSZip`, `node-unrar-js`
 - Zod, Biome, Vitest, TypeScript 7
 
-## Быстрый старт
+## Quick start
 
-Требования: Node.js 24+, pnpm 10 (через `corepack`).
+Requirements: Node.js 24+ and pnpm 10 (via `corepack`).
 
 ```bash
 corepack pnpm install
 corepack pnpm dev
 ```
 
-Откройте http://localhost:5173 и укажите адрес своего Jellyfin.
+Open http://localhost:5173 and enter your Jellyfin server address, or choose **Continue locally** to use the local library without a server.
 
-Проверки:
+Checks and production build:
 
 ```bash
-corepack pnpm check   # Biome + иконки + локали + карточки + типы + тесты
-corepack pnpm build   # сборка в dist/
+corepack pnpm check   # Biome + icons + locales + card nesting + types + tests
+corepack pnpm build   # build into dist/
 ```
 
-## Подключение к Jellyfin
+## Connecting to Jellyfin
 
-1. В Jellyfin должна быть библиотека типа **Books** (Jellyfin 12 читает книги сам; для старых версий нужен Bookshelf).
-2. Приложение обращается к Jellyfin API напрямую из браузера:
-   - Jellyfin должен разрешать CORS для origin приложения (по умолчанию Jellyfin отвечает на запросы с любого origin; если в вашей конфигурации CORS ограничен — добавьте домен приложения).
-   - **Mixed content**: если приложение открыто по `https://`, Jellyfin тоже должен быть доступен по `https://`. Для Jellyfin в локальной сети без HTTPS используйте свой сервер с reverse proxy (см. ниже) или отдавайте приложение по `http://` в локальной сети (тогда недоступны service worker и офлайн-оболочка, но чтение и скачивание работают).
-   - Токен передаётся только в заголовке `Authorization`, в URL он не попадает.
+1. Your Jellyfin server needs a library with the **Books** content type (Jellyfin 12 supports books natively; older versions need the Bookshelf plugin).
+2. OpenBook calls the Jellyfin API directly from the browser:
+   - Jellyfin must allow CORS for the app origin. By default Jellyfin accepts requests from any origin; if CORS is restricted in your setup, allow the app domain.
+   - **Mixed content:** if the app is served over `https://`, Jellyfin must also be reachable over `https://`. For a local-network Jellyfin without HTTPS, put a reverse proxy in front of it (see below) or serve the app over `http://` on the local network. In the latter case service workers and the offline shell are unavailable, but reading and downloads still work.
+   - The session token is sent only in the `Authorization` header, never in the URL.
 
-## Хранилище
+## Storage and offline
 
-- **TanStack DB** (`@tanstack/react-db`) — коллекции `items`, `progress`, `annotations`, `downloads`, `queue` в IndexedDB и `settings` в localStorage. UI подписан на live-queries и обновляется мгновенно; мутации оптимистичны.
-- **OPFS** — байты скачанных книг. При старте проверяется целостность: пропавшие файлы помечаются `Отсутствует`, потерянные версии — `Устарело`.
-- **Очередь синхронизации** — устойчивый outbox для избранного, прочитанного, прогресса и аннотаций (`DisplayPreferences` Jellyfin, ключ `openbookAnnotations`). При офлайне копится и отправляется позже; при возврате сети выполняется повторная синхронизация библиотеки.
-- «Очистить локальные данные» и «Отключиться» удаляют локальные метаданные, скачанные файлы, прогресс и заметки.
+- **TanStack DB** (`@tanstack/react-db`) — `items`, `folders`, `progress`, `annotations`, `downloads`, `collections` and `queue` collections in IndexedDB, plus `settings` in localStorage. The UI uses live queries, so updates are reflected immediately; mutations are optimistic.
+- **OPFS** — downloaded book bytes. On startup OpenBook checks integrity and marks missing or outdated files accordingly.
+- **Sync queue** — a durable outbox for favorites, read state, progress and annotations (`DisplayPreferences` in Jellyfin, key `openbookAnnotations`). Changes accumulate offline and are flushed later; the library is re-synced when the network returns.
+- **Clear local data / Disconnect** removes local metadata, downloaded files, progress and notes. Locally imported books are preserved when disconnecting from Jellyfin.
 
-## Деплой
+## Deployment
 
 ### GitHub Pages
 
-В репозитории есть workflow `.github/workflows/deploy.yml`: деплой на GitHub Pages запускается **только по пушу тега версии** `vX.Y.Z` (обычные пуши в `main` ничего не публикуют).
+The repository includes `.github/workflows/deploy.yml`. A GitHub Pages deployment runs **only when a version tag `vX.Y.Z` is pushed**; regular pushes to `main` do not publish anything.
 
-Версионирование:
+Versioning:
 
-- единственный источник версии — `version` в `package.json`; она же показывается в приложении («Настройки → О приложении»);
-- перед деплоем workflow проверяет, что тег совпадает с версией в `package.json` и является самым старшим среди тегов `v*.*.*` — то есть Pages обновляется только при увеличении версии;
-- выпуск новой версии: `corepack pnpm release:patch` (или `release:minor` / `release:major`) — команда поднимает версию, делает коммит и тег `vX.Y.Z`; затем `git push --follow-tags`.
+- the single source of truth is `version` in `package.json`; the app displays it under **Settings → About**;
+- before deploying, the workflow verifies that the tag matches the `package.json` version and is the highest `v*.*.*` tag — Pages only updates when the version increases;
+- to cut a release: `corepack pnpm release:patch` (or `release:minor` / `release:major`) bumps the version and creates a commit and tag `vX.Y.Z`, then run `git push --follow-tags`.
 
-Workflow запускает проверки, собирает проект с `BASE_PATH` (имя репозитория, либо `/` для `*.github.io`) и публикует на GitHub Pages.
+The workflow runs the checks, builds the app with `BASE_PATH` (the repository name, or `/` for `*.github.io`), and publishes it to GitHub Pages.
 
-Особенности:
+Details:
 
-- `base` Vite и `basepath` роутера берутся из `BASE_PATH`;
-- `404.html` копируется из `index.html` для deep links;
-- service worker и manifest регистрируются относительно base path;
-- помните: GitHub Pages — HTTPS, поэтому Jellyfin должен быть доступен по HTTPS.
+- Vite `base` and router `basepath` come from `BASE_PATH`;
+- `404.html` is copied from `index.html` so deep links work on static hosting;
+- the service worker and manifest use relative paths so subpath hosting works;
+- remember that GitHub Pages is HTTPS-only, so Jellyfin must also be available over HTTPS.
 
-Локальная сборка под Pages:
+Local Pages build:
 
 ```bash
 BASE_PATH=/openbook/ corepack pnpm build
 ```
 
-(в PowerShell: `$env:BASE_PATH='/openbook/'; corepack pnpm build`).
+PowerShell:
 
-### Свой сервер (Docker / nginx / Caddy)
+```powershell
+$env:BASE_PATH='/openbook/'; corepack pnpm build
+```
+
+### Self-hosting (Docker / nginx / Caddy)
 
 ```bash
 docker build -t openbook .
 docker run --rm -p 8080:80 openbook
 ```
 
-`deploy/nginx.conf` раздаёт SPA с fallback на `index.html` и правильными cache-заголовками. Для доступа к Jellyfin по HTTPS поставьте reverse proxy (Caddy/nginx) перед Jellyfin и приложением; если приложение и Jellyfin на одном домене (например, `https://host/openbook/` и `https://host/jellyfin/`), CORS не нужен.
+`deploy/nginx.conf` serves the SPA with an `index.html` fallback and proper cache headers. For HTTPS access to Jellyfin, place a reverse proxy (Caddy/nginx) in front of Jellyfin and the app. If the app and Jellyfin share a domain (for example `https://host/openbook/` and `https://host/jellyfin/`), no CORS configuration is needed.
 
-Переменные сборки:
+Build variable:
 
-- `BASE_PATH` — базовый путь приложения (по умолчанию `/`).
+- `BASE_PATH` — base path of the application (default `/`).
 
-## Ограничения
+## Limitations
 
-- Только клиент: нет собственного сервера, аккаунты и права — на стороне Jellyfin. Токен сессии хранится в `localStorage` (следствие отказа от бэкенда).
-- Форматы `fb2`, `mobi`, `azw3` в этой версии не поддерживаются.
-- CBR поддерживает архивы RAR4/RAR5, читаемые `node-unrar-js`; повреждённые/запароленные архивы покажут ошибку.
-- Прогресс для PDF/комиксов синхронизируется в пересчёте на процент (Jellyfin не хранит страницы книг).
-- На iOS офлайн-оболочка и OPFS требуют HTTPS и установки PWA на домашний экран (iOS 16.4+).
+- Frontend-only: there is no custom server; accounts and permissions are handled by Jellyfin. The session token lives in localStorage, which is a consequence of having no backend.
+- `fb2`, `mobi` and `azw3` are not supported yet.
+- CBR supports RAR4/RAR5 archives readable by `node-unrar-js`; damaged or password-protected archives produce an error.
+- PDF and comic progress syncs as a percentage (Jellyfin does not store book page numbers).
+- On iOS, the offline shell and OPFS require HTTPS and installing the PWA to the home screen (iOS 16.4+).
 
-## Структура
+## Project structure
 
 ```text
 src/
   routes/            # TanStack Router: sign-in, _app.*, read.$bookId
-  components/        # компоненты приложения (app-shell, book-card, skeleton, ...)
-    ui/              # базовая UI-обвязка поверх HeroUI, модалки, тосты, иконки
-  reader/            # epub/pdf/comic-view и UI читалки
+  components/        # app components (app-shell, mobile-top-bar, book-card, skeleton, ...)
+    ui/              # HeroUI-based primitives, modals, notifications, icon registry
+  reader/            # EPUB/PDF/comic views and reader UI
   lib/
-    app/             # auth, settings, theme, chunk-reload
+    app/             # auth, settings, theme, chunk reload, transition direction
     data/            # db, queries, sync, downloads, opfs, book-source, covers, status, sanitize
-    i18n/            # i18n, messages, language
-    jellyfin/        # клиент и типы Jellyfin
-    __tests__/       # unit-тесты
-  locales/           # ru.json / en.json
+    i18n/            # i18n provider, message keys, language detection
+    jellyfin/        # Jellyfin API client and types
+    __tests__/       # unit tests
+  locales/           # en.json / ru.json
   styles.css
   main.tsx / router.tsx
-resources/           # исходники PWA: icon.svg и шаблон service worker
-scripts/             # проверки локалей, иконок, вложенности Card
+resources/           # PWA source assets: icon.svg and service worker template
+scripts/             # locale, icon and card-nesting checks
+deploy/              # nginx configuration for self-hosting
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a PR, please run:
+
+```bash
+corepack pnpm check
+```
+
+Keep the existing code style (Biome, single quotes, 2-space indentation), add English comments, and update both `src/locales/en.json` and `src/locales/ru.json` when changing UI copy.
+
+## Acknowledgements
+
+OpenBook is built on the excellent open-source work of React, Vite, TanStack, HeroUI, Tailwind CSS, `@onlymoein/liquidglass`, `epub.js`, `pdf.js`, `JSZip`, `node-unrar-js` and `lucide-react`.
+
+## License
+
+[MIT](LICENSE)

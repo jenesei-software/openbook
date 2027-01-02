@@ -1,7 +1,8 @@
 ﻿import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { type AppLocale, detectLocale } from './detect-locale';
 import { type MessageKey, messages } from './messages';
 
-export type Locale = 'ru' | 'en';
+export type Locale = AppLocale;
 const STORAGE_KEY = 'ob_locale';
 
 interface I18nContextValue {
@@ -14,9 +15,18 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 function readInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'ru';
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === 'ru' || stored === 'en') return stored;
-  return 'ru';
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored === 'ru' || stored === 'en') return stored;
+  } catch {
+    // Storage can be unavailable in private modes; fall through to browser detection.
+  }
+  const languages = window.navigator.languages?.length
+    ? window.navigator.languages
+    : window.navigator.language
+      ? [window.navigator.language]
+      : [];
+  return detectLocale(languages);
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {

@@ -81,6 +81,7 @@ function pwaServiceWorkerPlugin(): Plugin {
         `./assets/icons/icon.svg?v=${appVersion}`,
         `./assets/icons/icon-192x192.png?v=${appVersion}`,
         `./assets/icons/icon-512x512.png?v=${appVersion}`,
+        `./books/the-great-gatsby.epub?v=${appVersion}`,
       ];
       const source = readFileSync(swTemplateFile, 'utf8')
         .replaceAll('__CACHE_VERSION__', appVersion)

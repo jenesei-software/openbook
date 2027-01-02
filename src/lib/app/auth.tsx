@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearBookSourceCache } from '../data/book-source';
 import { getDb, wipeJellyfinData } from '../data/db';
+import { ensureDefaultLocalBook } from '../data/default-book';
 import { checkDownloadsIntegrity } from '../data/downloads';
 import { deleteBookFile, listBookFiles } from '../data/opfs';
 import { flushQueue, lastLibrarySync, syncLibrary } from '../data/sync';
@@ -157,6 +158,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSyncing(false);
       setSyncError(null);
     }
+  }, [session, localMode]);
+
+  useEffect(() => {
+    if (session || !localMode) return;
+    void ensureDefaultLocalBook();
   }, [session, localMode]);
 
   // Sync + queue processor lifecycle.

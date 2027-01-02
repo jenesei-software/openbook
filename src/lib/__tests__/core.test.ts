@@ -4,6 +4,7 @@ import { getFolderTransitionDirection, getPageTransitionDirection } from '../app
 import type { DownloadRow, ItemRow, ProgressRow } from '../data/db';
 import { sanitizeFileName } from '../data/downloads';
 import { deviceStatusOf, formatBytes, isFinished, isOnDevice, isReading, readPercent } from '../data/status';
+import { detectLocale } from '../i18n/detect-locale';
 import { buildQuery, normalizeServerUrl, PROGRESS_SCALE_TICKS, serverVersionOf } from '../jellyfin/client';
 import { type BaseItem, extensionFor, formatOf, itemAuthors } from '../jellyfin/types';
 
@@ -210,6 +211,17 @@ describe('page transition direction', () => {
     expect(getFolderTransitionDirection('root', null, parentOf)).toBe('back');
     expect(getFolderTransitionDirection('sub', 'sub', parentOf)).toBeNull();
     expect(getFolderTransitionDirection('sub', 'other', parentOf)).toBeNull();
+  });
+});
+
+describe('locale detection', () => {
+  it('picks the first supported browser language and falls back to Russian', () => {
+    expect(detectLocale(['en-US', 'ru-RU'])).toBe('en');
+    expect(detectLocale(['de-DE', 'ru-RU'])).toBe('ru');
+    expect(detectLocale(['en_GB'])).toBe('en');
+    expect(detectLocale(['fr-FR'])).toBe('ru');
+    expect(detectLocale([])).toBe('ru');
+    expect(detectLocale(undefined)).toBe('ru');
   });
 });
 

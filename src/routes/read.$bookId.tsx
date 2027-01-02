@@ -1,7 +1,7 @@
 ﻿import { createFileRoute, Navigate, useNavigate, useRouter } from '@tanstack/react-router';
 import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Loader } from '../components/ui/core';
-import { AlertTriangle, ArrowLeft } from '../components/ui/icon/index';
+import { AlertTriangle, ArrowLeft, Ellipsis } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import { READER_THEMES, type ReaderSettings, useSettingsStore } from '../lib/app/settings';
 import { BookSourceError, loadBookBytes } from '../lib/data/book-source';
@@ -16,7 +16,8 @@ import { NoteDraftSheet } from '../reader/note-draft-sheet';
 import { PdfView } from '../reader/pdf-view';
 import { ReaderAnnotationsSheet } from '../reader/reader-annotations-sheet';
 import { ReaderAppearanceSheet } from '../reader/reader-appearance-sheet';
-import { ReaderBottomBar } from '../reader/reader-bottom-bar';
+import { ReaderChromeButton } from '../reader/reader-chrome-button';
+import { ReaderMenuSheet } from '../reader/reader-menu-sheet';
 import { ReaderSearchSheet } from '../reader/reader-search-sheet';
 import { ReaderSelectionToolbar } from '../reader/reader-selection-toolbar';
 import { ReaderTocSheet } from '../reader/reader-toc-sheet';
@@ -73,7 +74,7 @@ function ReadPage() {
   const [loc, setLoc] = useState<ReaderLocation | null>(null);
   const [toc, setToc] = useState<TocItem[]>([]);
   const [chrome, setChrome] = useState(true);
-  const [sheet, setSheet] = useState<'toc' | 'appearance' | 'annotations' | 'search' | null>(null);
+  const [sheet, setSheet] = useState<'toc' | 'appearance' | 'annotations' | 'search' | 'menu' | null>(null);
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
   const [noteDraft, setNoteDraft] = useState<{ selection: ReaderSelection; text: string } | null>(null);
   const [viewError, setViewError] = useState<string | null>(null);
@@ -462,7 +463,7 @@ function ReadPage() {
     setSheet(null);
   };
 
-  const openSheet = (next: 'toc' | 'appearance' | 'annotations' | 'search') => {
+  const openSheet = (next: 'toc' | 'appearance' | 'annotations' | 'search' | 'menu') => {
     setChrome(true);
     setSelection(null);
     viewRef.current?.clearSelection();
@@ -533,18 +534,9 @@ function ReadPage() {
     else handleToggleChrome();
   };
 
-  const sliderValue = Math.round((loc?.percent ?? 0) * 1000);
-  const pageLabel = (() => {
-    if (!loc) return '';
-    if (format === 'epub') {
-      if (loc.chapter && loc.page && loc.pageCount) return `${loc.chapter} · ${loc.page} / ${loc.pageCount}`;
-      if (loc.chapter) return loc.chapter;
-      if (loc.page && loc.pageCount) return `${loc.page} / ${loc.pageCount}`;
-      return '';
-    }
-    if (loc.page && loc.pageCount) return t('reader.pageOf', { page: loc.page, total: loc.pageCount });
-    return '';
-  })();
+  const currentPage = loc?.page ?? 1;
+  const totalPages = loc?.pageCount ?? null;
+  const pageIndicator = chrome && totalPages ? `${currentPage} ${t('common.of')} ${totalPages}` : String(currentPage);
 
   return (
     <div
@@ -566,18 +558,7 @@ function ReadPage() {
             className='absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 px-6'
             style={{ color: theme.fg, background: theme.bg }}
           >
-            <div
-              className='ob-reader-top'
-              data-no-tap
-              style={{
-                color: theme.fg,
-                background: `linear-gradient(to bottom, ${theme.bg} 0%, ${theme.bg} 72%, transparent 100%)`,
-              }}
-            >
-              <button type='button' className='ob-reader-btn' aria-label={t('reader.close')} onClick={closeReader}>
-                <ArrowLeft size={22} />
-              </button>
-            </div>
+            <ReaderTopBar theme={theme} onClose={closeReader} />
             <Loader size='lg' color={theme.accent} />
             <span className='text-sm opacity-80'>
               {t('reader.loading')}
@@ -714,34 +695,50 @@ function ReadPage() {
         />
       )}
 
-      {chrome && showReader && viewReady && (
-        <>
-          <ReaderTopBar
-            title={item.name}
-            theme={theme}
-            hasBookmark={Boolean(currentBookmark)}
-            showSearch={format === 'epub' || format === 'pdf'}
-            onClose={closeReader}
-            onToggleBookmark={toggleBookmark}
-            onOpenToc={() => openSheet('toc')}
-            onOpenSearch={() => openSheet('search')}
-            onOpenAppearance={() => openSheet('appearance')}
-          />
-          <ReaderBottomBar
-            theme={theme}
-            sliderValue={sliderValue}
-            pageLabel={pageLabel}
-            percent={loc?.percent ?? 0}
-            onPrev={() => viewRef.current?.prev()}
-            onNext={() => viewRef.current?.next()}
-            onSeek={(percent) => viewRef.current?.goToPercent(percent)}
-          />
-        </>
+      {chrome && showReader && viewReady && <ReaderTopBar title={item.name} theme={theme} onClose={closeReader} />}
+
+      {showReader && viewReady && (
+        <div
+          className='ob-reader-page-indicator'
+          data-no-tap
+          style={{
+            color: theme.fg,
+            backgroundColor: `${theme.bg}D9`,
+            boxShadow: `inset 0 0 0 0.5px ${theme.fg}1F`,
+          }}
+        >
+          {pageIndicator}
+        </div>
+      )}
+
+      {showReader && viewReady && !sheet && !noteDraft && (
+        <ReaderChromeButton
+          theme={theme}
+          label={t('reader.menu')}
+          icon={<Ellipsis size={22} />}
+          onClick={() => openSheet('menu')}
+          className='ob-reader-fab'
+        />
       )}
 
       {selection && !sheet && !noteDraft && (
         <ReaderSelectionToolbar onHighlight={highlightSelection} onAddNote={openNoteDraft} />
       )}
+
+      <ReaderMenuSheet
+        open={sheet === 'menu'}
+        onClose={() => setSheet(null)}
+        hasBookmark={Boolean(currentBookmark)}
+        showSearch={format === 'epub' || format === 'pdf'}
+        onToggleBookmark={() => {
+          toggleBookmark();
+          setSheet(null);
+        }}
+        onOpenAnnotations={() => openSheet('annotations')}
+        onOpenToc={() => openSheet('toc')}
+        onOpenSearch={() => openSheet('search')}
+        onOpenAppearance={() => openSheet('appearance')}
+      />
 
       <ReaderTocSheet
         open={sheet === 'toc'}

@@ -227,6 +227,7 @@
   "reader.toc": "Contents",
   "reader.tocEmpty": "This book has no table of contents.",
   "reader.appearance": "Appearance",
+  "reader.menu": "Menu",
   "reader.search": "Search in book",
   "reader.searchPlaceholder": "Find in this book…",
   "reader.searchEmpty": "No matches.",

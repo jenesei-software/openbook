@@ -552,7 +552,7 @@ function ReadPage() {
     format === 'epub'
       ? chrome
         ? totalPages
-          ? `${currentPage} ${t('common.of')} ${totalPages}`
+          ? t('reader.chapterPages', { current: currentPage, total: totalPages })
           : percentLabel
         : percentLabel
       : chrome && totalPages

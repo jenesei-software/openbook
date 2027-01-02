@@ -31,6 +31,21 @@ export function useCollectionsList() {
   return data ?? [];
 }
 
+export function useVisibleCollections() {
+  const collections = useCollectionsList();
+  const items = useItems();
+  return useMemo(() => {
+    const jellyfinIds = new Set(items.filter((item) => item.source !== 'local').map((item) => item.id));
+    return collections
+      .map((collection) => ({
+        collection,
+        count: collection.itemIds.filter((id) => jellyfinIds.has(id)).length,
+      }))
+      .filter((entry) => entry.count > 0)
+      .sort((a, b) => a.collection.sortName.localeCompare(b.collection.sortName));
+  }, [collections, items]);
+}
+
 export function useDownloadsList() {
   const collection = getDb().downloads;
   const { data } = useLiveQuery((q) => q.from({ download: collection }));

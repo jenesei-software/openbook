@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
-import { useQueueList } from '../lib/data/queries';
+import { useQueueList, useVisibleCollections } from '../lib/data/queries';
 import { useI18n } from '../lib/i18n/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
 import { ActionIcon, cn } from './ui/core';
@@ -11,6 +11,7 @@ import {
   BookOpen,
   Download,
   Home,
+  LayoutGrid,
   Library,
   LogOut,
   Monitor,
@@ -31,19 +32,15 @@ interface NavItem {
 const PRIMARY_NAV: NavItem[] = [
   { to: '/', label: 'nav.home', icon: Home },
   { to: '/library', label: 'nav.library', icon: Library },
+  { to: '/collections', label: 'nav.collections', icon: LayoutGrid },
   { to: '/downloads', label: 'nav.downloads', icon: Download },
 ];
 
 const SIDEBAR_NAV: NavItem[] = [...PRIMARY_NAV, { to: '/settings', label: 'nav.settings', icon: Settings }];
 
-type MobileSection = 'home' | 'library' | 'downloads' | 'settings';
+type MobileSection = 'home' | 'library' | 'collections' | 'downloads' | 'settings';
 
 const LinkComponent = Link as any;
-
-const MOBILE_TAB_BAR_STYLE = {
-  '--lg-tab-width': 'min(72px, calc((100vw - 56px) / 4))',
-  '--lg-tab-accent': 'var(--accent)',
-} as CSSProperties;
 
 function MobileTabLink({ href, ...props }: { href: string } & Record<string, unknown>) {
   return <LinkComponent to={href} preload='render' {...props} />;
@@ -52,24 +49,17 @@ function MobileTabLink({ href, ...props }: { href: string } & Record<string, unk
 function isActivePath(pathname: string, to: string): boolean {
   if (to === '/') return pathname === '/';
   if (to === '/library')
-    return (
-      pathname === '/library' ||
-      pathname.startsWith('/library/') ||
-      pathname.startsWith('/book/') ||
-      pathname.startsWith('/collection/')
-    );
+    return pathname === '/library' || pathname.startsWith('/library/') || pathname.startsWith('/book/');
+  if (to === '/collections')
+    return pathname === '/collections' || pathname.startsWith('/collections/') || pathname.startsWith('/collection/');
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
 function mobileSection(pathname: string): MobileSection {
   if (pathname === '/') return 'home';
-  if (
-    pathname === '/library' ||
-    pathname.startsWith('/library/') ||
-    pathname.startsWith('/book/') ||
-    pathname.startsWith('/collection/')
-  )
-    return 'library';
+  if (pathname === '/collections' || pathname.startsWith('/collections/') || pathname.startsWith('/collection/'))
+    return 'collections';
+  if (pathname === '/library' || pathname.startsWith('/library/') || pathname.startsWith('/book/')) return 'library';
   if (pathname === '/downloads' || pathname.startsWith('/downloads/')) return 'downloads';
   return 'settings';
 }
@@ -106,8 +96,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { session, localMode, signOut } = useAuth();
   const { appearance, updateAppearance } = useSettingsStore();
+  const visibleCollections = useVisibleCollections();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const section = mobileSection(pathname);
+  const showCollections = !localMode && visibleCollections.length > 0;
 
   const themeIcon =
     appearance.theme === 'light' ? (
@@ -163,6 +155,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       icon: <Library strokeWidth={2.2} />,
       href: '/library',
     },
+    ...(showCollections
+      ? [
+          {
+            value: 'collections',
+            label: <span className='sr-only'>{t('nav.collections')}</span>,
+            icon: <LayoutGrid strokeWidth={2.2} />,
+            href: '/collections',
+          },
+        ]
+      : []),
     ...(!localMode
       ? [
           {
@@ -180,6 +182,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       href: '/settings',
     },
   ];
+  const mobileTabBarStyle = {
+    '--lg-tab-width': `min(72px, calc((100vw - 56px) / ${mobileTabs.length}))`,
+    '--lg-tab-accent': 'var(--accent)',
+  } as CSSProperties;
 
   return (
     <div className='min-h-screen bg-[var(--background)] text-[var(--foreground)]'>
@@ -198,7 +204,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
 
         <nav className='mt-4 flex flex-1 flex-col gap-1'>
-          {SIDEBAR_NAV.filter((item) => !(localMode && item.to === '/downloads')).map((item) => {
+          {SIDEBAR_NAV.filter(
+            (item) => !(localMode && item.to === '/downloads') && !(item.to === '/collections' && !showCollections),
+          ).map((item) => {
             const active = isActivePath(pathname, item.to);
             const Icon = item.icon;
             return (
@@ -261,7 +269,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           items={mobileTabs}
           link={MobileTabLink}
           value={section}
-          style={MOBILE_TAB_BAR_STYLE}
+          style={mobileTabBarStyle}
         />
       </div>
     </div>

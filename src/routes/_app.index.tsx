@@ -11,7 +11,7 @@ import { Button } from '../components/ui/core';
 import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import type { ItemRow, ProgressRow } from '../lib/data/db';
-import { useCollectionsList, useDownloadsMap, useItems, useProgressMap } from '../lib/data/queries';
+import { useDownloadsMap, useItems, useProgressMap, useVisibleCollections } from '../lib/data/queries';
 import { isFinished, isReading, readPercent } from '../lib/data/status';
 import { useI18n } from '../lib/i18n/i18n';
 import type { FilterId, SortId } from './_app.library';
@@ -77,19 +77,7 @@ function HomePage() {
   const items = useItems();
   const progressMap = useProgressMap();
   const downloadsMap = useDownloadsMap();
-  const collections = useCollectionsList();
-
-  const collectionCards = useMemo(() => {
-    if (localMode) return [];
-    const ids = new Set(items.filter((item) => item.source !== 'local').map((item) => item.id));
-    return collections
-      .map((collection) => ({
-        collection,
-        count: collection.itemIds.filter((id) => ids.has(id)).length,
-      }))
-      .filter((entry) => entry.count > 0)
-      .sort((a, b) => a.collection.sortName.localeCompare(b.collection.sortName));
-  }, [collections, items, localMode]);
+  const visibleCollections = useVisibleCollections();
 
   const sections = useMemo(() => {
     const lastActivity = (item: ItemRow): number => {
@@ -176,13 +164,17 @@ function HomePage() {
         />
       )}
 
-      {collectionCards.length > 0 && (
+      {!localMode && visibleCollections.length > 0 && (
         <section className='min-w-0'>
           <div className='mb-3 flex items-center justify-between gap-2'>
             <h2 className='text-lg font-bold tracking-tight sm:text-xl'>{t('home.collections')}</h2>
+            <Link to='/collections' className='flex items-center gap-0.5 text-sm font-medium text-[var(--accent)]'>
+              {visibleCollections.length}
+              <ChevronRight size={16} />
+            </Link>
           </div>
           <HScroll grid ariaLabel={t('home.collections')} className='ob-shelf-grid pb-2'>
-            {collectionCards.map(({ collection, count }) => (
+            {visibleCollections.map(({ collection, count }) => (
               <CollectionCard
                 key={collection.id}
                 collection={collection}

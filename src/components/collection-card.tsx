@@ -3,7 +3,7 @@ import { useCover } from '../lib/data/covers';
 import type { CollectionRow } from '../lib/data/db';
 import { useI18n } from '../lib/i18n/i18n';
 import { cn } from './ui/core';
-import { Library } from './ui/icon/index';
+import { LayoutGrid } from './ui/icon/index';
 
 interface CollectionCardProps {
   collection: CollectionRow;
@@ -28,14 +28,14 @@ export function CollectionCard({ collection, count, className }: CollectionCardP
         ) : (
           <div className='ob-cover-fallback items-start justify-between bg-[linear-gradient(145deg,color-mix(in_oklab,var(--accent)_26%,var(--surface)),var(--background-secondary))]'>
             <span className='flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]'>
-              <Library size={22} />
+              <LayoutGrid size={22} />
             </span>
             <span className='ob-cover-title'>{collection.name}</span>
           </div>
         )}
         {cover && (
           <span className='absolute top-2 left-2 flex h-8 w-8 items-center justify-center rounded-lg bg-black/45 text-white backdrop-blur-sm'>
-            <Library size={17} />
+            <LayoutGrid size={17} />
           </span>
         )}
       </div>

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookCard } from '../components/book-card';
 import { StateView } from '../components/state-view';
 import { Button, Loader } from '../components/ui/core';
-import { ArrowLeft, Library } from '../components/ui/icon/index';
+import { ArrowLeft, LayoutGrid } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
 import type { ItemRow } from '../lib/data/db';
@@ -94,7 +94,7 @@ function CollectionPage() {
 
   const goBack = () => {
     if (router.history.canGoBack()) router.history.back();
-    else void navigate({ to: '/library', replace: true });
+    else void navigate({ to: '/collections', replace: true });
   };
 
   if (!collection) {
@@ -114,7 +114,7 @@ function CollectionPage() {
           </Button>
         </div>
         <StateView
-          icon={<Library size={26} />}
+          icon={<LayoutGrid size={26} />}
           title={t('errors.notFound')}
           description={t('errors.notFoundHint')}
           actions={
@@ -148,7 +148,7 @@ function CollectionPage() {
 
       <div ref={wrapperRef} className='w-full'>
         {books.length === 0 ? (
-          <StateView icon={<Library size={26} />} title={t('collection.empty')} minHeight='40vh' contained={false} />
+          <StateView icon={<LayoutGrid size={26} />} title={t('collection.empty')} minHeight='40vh' contained={false} />
         ) : (
           <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
             {rowVirtualizer.getVirtualItems().map((virtualRow) => {

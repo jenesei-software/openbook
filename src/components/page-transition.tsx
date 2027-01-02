@@ -1,44 +1,42 @@
 import { useRouterState } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  getPageTransitionDirection,
+  getTransitionFolder,
+  type PageTransitionDirection,
+} from '../lib/app/transition-direction';
+import { getDb } from '../lib/data/db';
 
-type PageTransitionDirection = 'up' | 'forward' | 'back';
 type PageTransitionPhase = 'idle' | 'pending' | PageTransitionDirection;
 
-function pathSegments(pathname: string): string[] {
-  return pathname.split('/').filter(Boolean);
+function folderParent(folderId: string): string | null {
+  try {
+    return getDb().folders.get(folderId)?.parentId ?? null;
+  } catch {
+    return null;
+  }
 }
 
-function isBookDetail(pathname: string): boolean {
-  return pathname.startsWith('/book/');
-}
-
-export function getPageTransitionDirection(
-  fromPathname: string | null,
-  toPathname: string,
-): PageTransitionDirection | null {
-  if (!fromPathname || fromPathname === toPathname) return null;
-
-  // Entering a book card slides in from the right, going back slides in from the left.
-  const fromBook = isBookDetail(fromPathname);
-  const toBook = isBookDetail(toPathname);
-  if (!fromBook && toBook) return 'forward';
-  if (fromBook && !toBook) return 'back';
-
-  const from = pathSegments(fromPathname);
-  const to = pathSegments(toPathname);
-  const goingDeeper =
-    from.length > 0 && from.length < to.length && from.every((segment, index) => to[index] === segment);
-  const goingBack =
-    to.length > 0 && to.length < from.length && to.every((_segment, index) => from[index] === to[index]);
-  if (goingDeeper) return 'forward';
-  if (goingBack) return 'back';
-  return 'up';
-}
-
-function TransitionFrame({ direction, children }: { direction: PageTransitionDirection | null; children: ReactNode }) {
+function TransitionFrame({
+  direction,
+  navigationKey,
+  children,
+}: {
+  direction: PageTransitionDirection | null;
+  navigationKey: string;
+  children: ReactNode;
+}) {
   // Keep the freshly mounted route hidden for one painted frame so the animation
   // starts on time even on slower mobile browsers.
   const [phase, setPhase] = useState<PageTransitionPhase>(direction ? 'pending' : 'idle');
+  const [lastNavigationKey, setLastNavigationKey] = useState(navigationKey);
+
+  // Folder navigation keeps the same pathname, so the frame is not remounted by the
+  // route key. Reset the phase during render to avoid a visible jump before the animation.
+  if (lastNavigationKey !== navigationKey) {
+    setLastNavigationKey(navigationKey);
+    setPhase(direction ? 'pending' : 'idle');
+  }
 
   useEffect(() => {
     if (phase !== 'pending' || !direction) return;
@@ -72,21 +70,36 @@ function TransitionFrame({ direction, children }: { direction: PageTransitionDir
 }
 
 export function PageTransition({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const state = useRef<{ pathname: string | null; direction: PageTransitionDirection | null }>({
-    pathname: null,
-    direction: null,
+  const navigationKey = useRouterState({
+    select: (state) => {
+      const pathname = state.location.pathname;
+      const folder = getTransitionFolder(pathname, state.location.search);
+      return `${pathname}\u0000${folder ?? ''}`;
+    },
   });
+  const separator = navigationKey.indexOf('\u0000');
+  const pathname = separator === -1 ? navigationKey : navigationKey.slice(0, separator);
+  const folderParam = separator === -1 ? '' : navigationKey.slice(separator + 1);
+  const folder = folderParam || null;
 
-  if (state.current.pathname !== pathname) {
+  const state = useRef<{
+    navigationKey: string | null;
+    pathname: string | null;
+    folder: string | null;
+    direction: PageTransitionDirection | null;
+  }>({ navigationKey: null, pathname: null, folder: null, direction: null });
+
+  if (state.current.navigationKey !== navigationKey) {
     const direction =
-      state.current.pathname === null ? null : getPageTransitionDirection(state.current.pathname, pathname);
-    state.current = { pathname, direction };
+      state.current.pathname === null
+        ? null
+        : getPageTransitionDirection(state.current.pathname, pathname, state.current.folder, folder, folderParent);
+    state.current = { navigationKey, pathname, folder, direction };
   }
 
   const direction = state.current.direction;
   return (
-    <TransitionFrame key={pathname} direction={direction}>
+    <TransitionFrame key={pathname} navigationKey={navigationKey} direction={direction}>
       {children}
     </TransitionFrame>
   );

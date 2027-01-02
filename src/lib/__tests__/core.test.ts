@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAppearance, DEFAULT_APPEARANCE, PRIMARY_COLOR_HEX } from '../app/theme';
+import { getPageTransitionDirection, getTransitionFolder } from '../app/transition-direction';
 import type { DownloadRow, ItemRow, ProgressRow } from '../data/db';
 import { sanitizeFileName } from '../data/downloads';
 import { deviceStatusOf, formatBytes, isFinished, isOnDevice, isReading, readPercent } from '../data/status';
@@ -177,6 +178,45 @@ describe('formatting helpers', () => {
 
   it('scales Jellyfin progress ticks', () => {
     expect(PROGRESS_SCALE_TICKS).toBe(10_000_000);
+  });
+});
+
+describe('page transition direction', () => {
+  it('slides forward into details and back out of them', () => {
+    expect(getPageTransitionDirection('/collections', '/collection/col-1')).toBe('forward');
+    expect(getPageTransitionDirection('/collection/col-1', '/collections')).toBe('back');
+    expect(getPageTransitionDirection('/', '/collection/col-1')).toBe('forward');
+    expect(getPageTransitionDirection('/collection/col-1', '/')).toBe('back');
+    expect(getPageTransitionDirection('/collection/col-1', '/book/epub-1')).toBe('forward');
+    expect(getPageTransitionDirection('/book/epub-1', '/collection/col-1')).toBe('back');
+    expect(getPageTransitionDirection('/library', '/book/epub-1')).toBe('forward');
+    expect(getPageTransitionDirection('/book/epub-1', '/library')).toBe('back');
+  });
+
+  it('keeps top-level tab switches on the up transition', () => {
+    expect(getPageTransitionDirection('/', '/library')).toBe('up');
+    expect(getPageTransitionDirection('/library', '/collections')).toBe('up');
+    expect(getPageTransitionDirection('/collections', '/downloads')).toBe('up');
+  });
+
+  it('follows library folder tree depth through search params', () => {
+    const parents: Record<string, string | null> = { root: null, sub: 'root', nested: 'sub', other: 'root' };
+    const parentOf = (id: string) => parents[id] ?? null;
+    expect(getPageTransitionDirection('/library', '/library', null, 'root', parentOf)).toBe('forward');
+    expect(getPageTransitionDirection('/library', '/library', 'root', 'sub', parentOf)).toBe('forward');
+    expect(getPageTransitionDirection('/library', '/library', 'sub', 'nested', parentOf)).toBe('forward');
+    expect(getPageTransitionDirection('/library', '/library', 'nested', 'sub', parentOf)).toBe('back');
+    expect(getPageTransitionDirection('/library', '/library', 'sub', 'root', parentOf)).toBe('back');
+    expect(getPageTransitionDirection('/library', '/library', 'root', null, parentOf)).toBe('back');
+    expect(getPageTransitionDirection('/library', '/library', 'sub', 'sub', parentOf)).toBeNull();
+    expect(getPageTransitionDirection('/library', '/library', 'sub', 'other', parentOf)).toBeNull();
+  });
+
+  it('extracts only a real library folder from search params', () => {
+    expect(getTransitionFolder('/library', { folder: 'sub' })).toBe('sub');
+    expect(getTransitionFolder('/library', { folder: '__root__' })).toBeNull();
+    expect(getTransitionFolder('/library', { source: 'local' })).toBeNull();
+    expect(getTransitionFolder('/collections', { folder: 'sub' })).toBeNull();
   });
 });
 

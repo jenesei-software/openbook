@@ -199,11 +199,14 @@ html[data-preset="tinted"][data-theme="dark"] {
   width: var(--ob-sidebar-width, 250px);
 }
 
-/* Mobile sticky header: theme-matched ink. iOS uses the uniform frosted toolbar band;
-   other browsers keep the lighter soft liquidglass band. */
+/* Mobile sticky header: theme-matched ink and a soft frosted band below the status bar. */
 .ob-mobile-topbar {
   --lg-foreground: var(--foreground);
   --lg-muted: var(--muted);
+}
+
+.ob-mobile-topbar[data-scrolled]::before {
+  background: color-mix(in oklab, var(--background) 72%, transparent);
 }
 
 .ob-mobile-topbar.ob-mobile-topbar[data-edge="soft"]::before {

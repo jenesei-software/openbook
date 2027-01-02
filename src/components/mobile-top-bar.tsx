@@ -24,18 +24,10 @@ interface MobileTopBarProps {
   fullBleed?: boolean;
 }
 
-/** Sticky mobile top bar with liquidglass buttons; iOS uses the full-width frosted toolbar band. */
-function isIOSDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return (
-    /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  );
-}
-
+/** Sticky mobile top bar with liquidglass buttons and a soft frosted toolbar band. */
 export function MobileTopBar({ title, subtitle, actions, back, fullBleed = true }: MobileTopBarProps) {
   const isMobile = useMediaQuery('(max-width: 639px)');
   if (!isMobile) return null;
-  const toolbarEdge = isIOSDevice() ? 'uniform' : 'soft';
 
   const style: CSSProperties = {
     top: 0,
@@ -49,7 +41,7 @@ export function MobileTopBar({ title, subtitle, actions, back, fullBleed = true 
   };
 
   return (
-    <Toolbar edge={toolbarEdge} aria-label={title ?? back?.label} className='ob-mobile-topbar' style={style}>
+    <Toolbar edge='soft' aria-label={title ?? back?.label} className='ob-mobile-topbar' style={style}>
       <div className='flex min-h-[44px] min-w-0 flex-1 items-center'>
         {back ? (
           <ToolbarGroup>

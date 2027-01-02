@@ -159,6 +159,8 @@
   "book.onDevice": "Available offline",
   "book.notOnDevice": "Not downloaded",
   "book.chapter": "Chapter",
+  "book.pagesCount": "Pages: {count}",
+  "book.pageOf": "Page {page} of {total}",
   "book.percentRead": "{percent}% read",
   "book.removeConfirmTitle": "Remove offline copy?",
   "book.removeConfirmBody": "The offline copy will be deleted. You can download it for reading again while the server is reachable.",

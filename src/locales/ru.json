@@ -159,6 +159,8 @@
   "book.onDevice": "Доступна офлайн",
   "book.notOnDevice": "Не скачано",
   "book.chapter": "Глава",
+  "book.pagesCount": "Страниц: {count}",
+  "book.pageOf": "Страница {page} из {total}",
   "book.percentRead": "Прочитано {percent}%",
   "book.removeConfirmTitle": "Удалить офлайн-копию?",
   "book.removeConfirmBody": "Офлайн-копия будет удалена. Её можно скачать для чтения снова, пока сервер доступен.",

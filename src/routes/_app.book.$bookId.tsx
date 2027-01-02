@@ -344,6 +344,11 @@ function BookPage() {
               >
                 {formatLabel}
               </span>
+              {progress?.pageCount ? (
+                <span className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
+                  {t('book.pagesCount', { count: progress.pageCount })}
+                </span>
+              ) : null}
               {isLocal && (
                 <span className='inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]'>
                   <BookOpen size={13} />
@@ -434,6 +439,9 @@ function BookPage() {
                 />
                 <span className='text-xs text-[var(--muted)]'>
                   {t('book.percentRead', { percent: Math.round(percent * 100) })}
+                  {progress?.page && progress?.pageCount
+                    ? ` · ${t('book.pageOf', { page: progress.page, total: progress.pageCount })}`
+                    : ''}
                   {progress?.chapter ? ` · ${progress.chapter}` : ''}
                 </span>
               </div>

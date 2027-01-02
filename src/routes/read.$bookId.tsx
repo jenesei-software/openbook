@@ -545,13 +545,16 @@ function ReadPage() {
 
   const currentPage = loc?.page ?? 1;
   const totalPages = loc?.pageCount ?? null;
-  // EPUB pagination is per spine section, so when the menu is visible show the whole-book
-  // percentage instead of an ambiguous chapter-local page count; when hidden keep the page number.
+  // EPUB pagination is per spine section: with the menu open show pages within the current
+  // chapter, and with the menu hidden show whole-book percentage instead of a chapter page.
+  const percentLabel = t('reader.percent', { percent: Math.round((loc?.percent ?? 0) * 100) });
   const pageIndicator =
     format === 'epub'
       ? chrome
-        ? t('reader.percent', { percent: Math.round((loc?.percent ?? 0) * 100) })
-        : String(currentPage)
+        ? totalPages
+          ? `${currentPage} ${t('common.of')} ${totalPages}`
+          : percentLabel
+        : percentLabel
       : chrome && totalPages
         ? `${currentPage} ${t('common.of')} ${totalPages}`
         : String(currentPage);

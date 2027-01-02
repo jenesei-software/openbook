@@ -234,6 +234,11 @@ describe('locale detection', () => {
 });
 
 describe('appearance', () => {
+  it('defaults to the classic preset with a blue accent', () => {
+    expect(DEFAULT_APPEARANCE.themePreset).toBe('classic');
+    expect(DEFAULT_APPEARANCE.primaryColor).toBe('blue');
+  });
+
   it('defines all palettes and applies selected values to the document', () => {
     expect(Object.keys(PRIMARY_COLOR_HEX)).toHaveLength(12);
     const style = new Map<string, string>();

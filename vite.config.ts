@@ -35,7 +35,7 @@ function pwaAssetsPlugin(): Plugin {
       scope: './',
       display: 'standalone',
       background_color: '#F7F3EC',
-      theme_color: '#6D4AC4',
+      theme_color: '#1971C2',
       icons: iconSizes
         .filter((size) => size !== appleTouchSize)
         .map((size) => ({

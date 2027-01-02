@@ -36,8 +36,8 @@ export interface Appearance {
 
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: 'auto',
-  primaryColor: 'grape',
-  themePreset: 'warm',
+  primaryColor: 'blue',
+  themePreset: 'classic',
 };
 
 function resolveMode(mode: ThemeMode): 'light' | 'dark' {
@@ -55,7 +55,7 @@ export function applyAppearance(appearance: Appearance): void {
   root.classList.toggle('light', mode === 'light');
   root.dataset.preset = appearance.themePreset;
   root.style.colorScheme = mode;
-  root.style.setProperty('--accent', PRIMARY_COLOR_HEX[appearance.primaryColor] ?? PRIMARY_COLOR_HEX.grape);
+  root.style.setProperty('--accent', PRIMARY_COLOR_HEX[appearance.primaryColor] ?? PRIMARY_COLOR_HEX.blue);
   root.style.setProperty('--accent-foreground', '#ffffff');
   root.style.setProperty('--radius', RADIUS[appearance.themePreset] ?? RADIUS.classic);
 }

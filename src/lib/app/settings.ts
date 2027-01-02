@@ -61,6 +61,7 @@ export const READER_FONT_STACKS: Record<ReaderFontId, string | null> = {
 const APPEARANCE_KEY = 'appearance';
 const GRID_KEY = 'gridColumns';
 const READER_DEFAULTS_KEY = 'readerDefaults';
+const READER_GLOBAL_KEY = 'readerGlobal';
 const FOLDERS_KEY = 'preserveFolders';
 const AUTO_SAVE_KEY = 'autoSaveBooks';
 
@@ -73,6 +74,15 @@ function parse<T>(value: string | undefined, fallback: T): T {
   }
 }
 
+function parseBoolean(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined) return fallback;
+  try {
+    return JSON.parse(value) === true;
+  } catch {
+    return fallback;
+  }
+}
+
 export function readerSettingsKey(itemId: string): string {
   return `reader:${itemId}`;
 }
@@ -80,7 +90,8 @@ export function readerSettingsKey(itemId: string): string {
 export function getReaderSettingsSync(itemId?: string | null): ReaderSettings {
   const db = getDb();
   const defaults = parse<ReaderSettings>(db.settings.get(READER_DEFAULTS_KEY)?.value, DEFAULT_READER_SETTINGS);
-  if (!itemId) return defaults;
+  const global = parseBoolean(db.settings.get(READER_GLOBAL_KEY)?.value, false);
+  if (global || !itemId) return defaults;
   const saved = db.settings.get(readerSettingsKey(itemId))?.value;
   if (!saved) return defaults;
   return parse<ReaderSettings>(saved, defaults);
@@ -88,6 +99,10 @@ export function getReaderSettingsSync(itemId?: string | null): ReaderSettings {
 
 export function writeReaderSettings(itemId: string, settings: ReaderSettings): void {
   const db = getDb();
+  if (parseBoolean(db.settings.get(READER_GLOBAL_KEY)?.value, false)) {
+    writeReaderDefaults(settings);
+    return;
+  }
   const key = readerSettingsKey(itemId);
   const serialized = JSON.stringify(settings);
   if (db.settings.has(key)) {
@@ -137,6 +152,7 @@ export function useSettingsStore() {
     () => parse<ReaderSettings>(byKey.get(READER_DEFAULTS_KEY), DEFAULT_READER_SETTINGS),
     [byKey],
   );
+  const readerGlobal = useMemo(() => parseBoolean(byKey.get(READER_GLOBAL_KEY), false), [byKey]);
   const preserveFolders = useMemo(() => {
     const raw = byKey.get(FOLDERS_KEY);
     if (raw === undefined) return true;
@@ -179,13 +195,20 @@ export function useSettingsStore() {
     (patch: Partial<ReaderSettings>) => write(READER_DEFAULTS_KEY, { ...readerDefaults, ...patch }),
     [readerDefaults, write],
   );
+  const updateReaderGlobal = useCallback((value: boolean) => write(READER_GLOBAL_KEY, value), [write]);
   const getReaderSettings = useCallback(
-    (itemId: string): ReaderSettings => parse<ReaderSettings>(byKey.get(readerSettingsKey(itemId)), readerDefaults),
-    [byKey, readerDefaults],
+    (itemId: string): ReaderSettings => {
+      if (readerGlobal) return readerDefaults;
+      return parse<ReaderSettings>(byKey.get(readerSettingsKey(itemId)), readerDefaults);
+    },
+    [byKey, readerDefaults, readerGlobal],
   );
   const setReaderSettings = useCallback(
-    (itemId: string, next: ReaderSettings) => write(readerSettingsKey(itemId), next),
-    [write],
+    (itemId: string, next: ReaderSettings) => {
+      if (readerGlobal) write(READER_DEFAULTS_KEY, next);
+      else write(readerSettingsKey(itemId), next);
+    },
+    [readerGlobal, write],
   );
 
   return {
@@ -194,11 +217,13 @@ export function useSettingsStore() {
     gridColumns,
     preserveFolders,
     readerDefaults,
+    readerGlobal,
     updateAppearance,
     updateAutoSave,
     updateGridColumns,
     updatePreserveFolders,
     updateReaderDefaults,
+    updateReaderGlobal,
     getReaderSettings,
     setReaderSettings,
   };

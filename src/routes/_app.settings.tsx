@@ -99,11 +99,13 @@ function SettingsPage() {
     gridColumns,
     preserveFolders,
     readerDefaults,
+    readerGlobal,
     updateAppearance,
     updateAutoSave,
     updateGridColumns,
     updatePreserveFolders,
     updateReaderDefaults,
+    updateReaderGlobal,
   } = useSettingsStore();
   const { session, localMode, signOut, refreshLibrary, syncing, lastSyncAt, online, syncError } = useAuth();
   const items = useItems();
@@ -319,98 +321,109 @@ function SettingsPage() {
         </div>
       </SectionCard>
 
-      <SectionCard title={t('settings.reader')} description={t('settings.readerHint')}>
-        <div className='grid gap-x-6 gap-y-4 sm:grid-cols-2'>
-          <Field label={t('reader.theme')}>
-            <Select
-              value={readerDefaults.theme}
-              onChange={(value: string | null) => value && readerPatch({ theme: value as ReaderThemeId })}
-              data={(Object.keys(READER_THEMES) as ReaderThemeId[]).map((id) => ({
-                value: id,
-                label: t(
-                  id === 'original'
-                    ? 'reader.themeOriginal'
-                    : id === 'paper'
-                      ? 'reader.themePaper'
-                      : id === 'sepia'
-                        ? 'reader.themeSepia'
-                        : id === 'bold'
-                          ? 'reader.themeBold'
-                          : id === 'quiet'
-                            ? 'reader.themeQuiet'
-                            : 'reader.themeNight',
-                ),
-              }))}
-            />
-          </Field>
-          <Field label={t('reader.font')}>
-            <Select
-              value={readerDefaults.font}
-              onChange={(value: string | null) => value && readerPatch({ font: value as ReaderFontId })}
-              data={(Object.keys(READER_FONT_STACKS) as ReaderFontId[]).map((id) => ({
-                value: id,
-                label: t(
-                  id === 'publisher'
-                    ? 'reader.fontPublisher'
-                    : id === 'serif'
-                      ? 'reader.fontSerif'
-                      : id === 'sans'
-                        ? 'reader.fontSans'
-                        : 'reader.fontMono',
-                ),
-              }))}
-            />
-          </Field>
-          <Field label={`${t('reader.fontSize')} · ${readerDefaults.fontSize}%`}>
-            {readerRange(
-              readerDefaults.fontSize,
-              80,
-              180,
-              5,
-              (value) => readerPatch({ fontSize: value }),
-              t('reader.fontSize'),
-            )}
-          </Field>
-          <Field label={`${t('reader.lineHeight')} · ${readerDefaults.lineHeight.toFixed(2)}`}>
-            {readerRange(
-              readerDefaults.lineHeight,
-              1.2,
-              2.2,
-              0.05,
-              (value) => readerPatch({ lineHeight: value }),
-              t('reader.lineHeight'),
-            )}
-          </Field>
-          <Field label={`${t('reader.margin')} · ${readerDefaults.margin}px`}>
-            {readerRange(
-              readerDefaults.margin,
-              8,
-              64,
-              4,
-              (value) => readerPatch({ margin: value }),
-              t('reader.margin'),
-            )}
-          </Field>
-          <Field label={t('reader.flow')}>
-            <SegmentedControl
-              data={[
-                { value: 'paged', label: t('reader.flowPaged') },
-                { value: 'scrolled', label: t('reader.flowScrolled') },
-              ]}
-              value={readerDefaults.flow}
-              onChange={(value: 'paged' | 'scrolled') => readerPatch({ flow: value })}
-            />
-          </Field>
+      <SectionCard
+        title={t('settings.reader')}
+        description={readerGlobal ? t('settings.readerHintGlobal') : t('settings.readerHintBooks')}
+      >
+        <div className='flex flex-col gap-4'>
           <ToggleRow
-            label={t('reader.justify')}
-            checked={readerDefaults.justify}
-            onChange={(value: boolean) => readerPatch({ justify: value })}
+            label={t('settings.readerGlobal')}
+            description={t('settings.readerGlobalHint')}
+            checked={readerGlobal}
+            onChange={updateReaderGlobal}
           />
-          <ToggleRow
-            label={t('reader.dim')}
-            checked={readerDefaults.dim}
-            onChange={(value: boolean) => readerPatch({ dim: value })}
-          />
+          <div className='grid gap-x-6 gap-y-4 sm:grid-cols-2'>
+            <Field label={t('reader.theme')}>
+              <Select
+                value={readerDefaults.theme}
+                onChange={(value: string | null) => value && readerPatch({ theme: value as ReaderThemeId })}
+                data={(Object.keys(READER_THEMES) as ReaderThemeId[]).map((id) => ({
+                  value: id,
+                  label: t(
+                    id === 'original'
+                      ? 'reader.themeOriginal'
+                      : id === 'paper'
+                        ? 'reader.themePaper'
+                        : id === 'sepia'
+                          ? 'reader.themeSepia'
+                          : id === 'bold'
+                            ? 'reader.themeBold'
+                            : id === 'quiet'
+                              ? 'reader.themeQuiet'
+                              : 'reader.themeNight',
+                  ),
+                }))}
+              />
+            </Field>
+            <Field label={t('reader.font')}>
+              <Select
+                value={readerDefaults.font}
+                onChange={(value: string | null) => value && readerPatch({ font: value as ReaderFontId })}
+                data={(Object.keys(READER_FONT_STACKS) as ReaderFontId[]).map((id) => ({
+                  value: id,
+                  label: t(
+                    id === 'publisher'
+                      ? 'reader.fontPublisher'
+                      : id === 'serif'
+                        ? 'reader.fontSerif'
+                        : id === 'sans'
+                          ? 'reader.fontSans'
+                          : 'reader.fontMono',
+                  ),
+                }))}
+              />
+            </Field>
+            <Field label={`${t('reader.fontSize')} · ${readerDefaults.fontSize}%`}>
+              {readerRange(
+                readerDefaults.fontSize,
+                80,
+                180,
+                5,
+                (value) => readerPatch({ fontSize: value }),
+                t('reader.fontSize'),
+              )}
+            </Field>
+            <Field label={`${t('reader.lineHeight')} · ${readerDefaults.lineHeight.toFixed(2)}`}>
+              {readerRange(
+                readerDefaults.lineHeight,
+                1.2,
+                2.2,
+                0.05,
+                (value) => readerPatch({ lineHeight: value }),
+                t('reader.lineHeight'),
+              )}
+            </Field>
+            <Field label={`${t('reader.margin')} · ${readerDefaults.margin}px`}>
+              {readerRange(
+                readerDefaults.margin,
+                8,
+                64,
+                4,
+                (value) => readerPatch({ margin: value }),
+                t('reader.margin'),
+              )}
+            </Field>
+            <Field label={t('reader.flow')}>
+              <SegmentedControl
+                data={[
+                  { value: 'paged', label: t('reader.flowPaged') },
+                  { value: 'scrolled', label: t('reader.flowScrolled') },
+                ]}
+                value={readerDefaults.flow}
+                onChange={(value: 'paged' | 'scrolled') => readerPatch({ flow: value })}
+              />
+            </Field>
+            <ToggleRow
+              label={t('reader.justify')}
+              checked={readerDefaults.justify}
+              onChange={(value: boolean) => readerPatch({ justify: value })}
+            />
+            <ToggleRow
+              label={t('reader.dim')}
+              checked={readerDefaults.dim}
+              onChange={(value: boolean) => readerPatch({ dim: value })}
+            />
+          </div>
         </div>
       </SectionCard>
 

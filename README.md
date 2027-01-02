@@ -18,6 +18,24 @@
 
 OpenBook is a frontend-only application: there is no backend to host, all data stays in your browser, and requests go directly to your Jellyfin server. It works offline, supports a local library without Jellyfin, and ships as an installable PWA.
 
+## Screenshots
+
+Screenshots use public-domain books from [Project Gutenberg](https://www.gutenberg.org/) in the local library mode.
+
+| Home | Library |
+| :---: | :---: |
+| ![Home screen](docs/screenshots/home-desktop.png) | ![Library](docs/screenshots/library-desktop.png) |
+
+| Book details | Reader |
+| :---: | :---: |
+| ![Book details](docs/screenshots/book-desktop.png) | ![EPUB reader](docs/screenshots/reader-desktop.png) |
+
+<p align="center">
+  <img src="docs/screenshots/home-mobile.png" width="24%" alt="OpenBook home on mobile" />
+  <img src="docs/screenshots/library-mobile.png" width="24%" alt="OpenBook library on mobile" />
+  <img src="docs/screenshots/reader-mobile.png" width="24%" alt="OpenBook reader on mobile" />
+</p>
+
 ## Features
 
 - **Jellyfin integration** — password and Quick Connect sign-in, books library, covers, favorites, read state, reading progress and annotation sync, plus Jellyfin Collections (BoxSet).

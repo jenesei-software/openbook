@@ -1,9 +1,9 @@
 ﻿import { createFileRoute } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '../components/page-header';
 import { StorageMeter } from '../components/storage-meter';
 import { Button, Card, cn, SegmentedControl, Select, Switch } from '../components/ui/core';
-import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2 } from '../components/ui/icon/index';
+import { Check, Download, HardDrive, LogOut, RefreshCw, Server, Trash2, Upload } from '../components/ui/icon/index';
 import { modals } from '../components/ui/modals';
 import { notifications } from '../components/ui/notifications';
 import { useAuth } from '../lib/app/auth';
@@ -24,6 +24,7 @@ import {
 } from '../lib/app/theme';
 import { getDb, wipeLocalData } from '../lib/data/db';
 import { deleteDownload } from '../lib/data/downloads';
+import { downloadLocalBackup, importLocalBackupText } from '../lib/data/local-backup';
 import {
   deleteBookFile,
   deleteLocalStoredFile,
@@ -114,6 +115,7 @@ function SettingsPage() {
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [checking, setChecking] = useState(false);
+  const importBackupRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,6 +137,7 @@ function SettingsPage() {
   }, [downloads.length]);
 
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const localBooksCount = useMemo(() => items.filter((item) => item.source === 'local').length, [items]);
   const usedBytes = useMemo(
     () =>
       downloads.reduce(
@@ -212,6 +215,39 @@ function SettingsPage() {
       confirmProps: { color: 'red' },
       onConfirm: () => void signOut(),
     });
+  };
+
+  const exportLocalBackup = () => {
+    try {
+      const backup = downloadLocalBackup();
+      const annotations = backup.books.reduce((total, book) => total + book.annotations.length, 0);
+      notifications.show({
+        title: t('settings.localBackupExported'),
+        message: t('settings.localBackupExportedStats', { books: backup.books.length, annotations }),
+        color: 'green',
+      });
+    } catch {
+      notifications.show({ title: t('common.error'), color: 'red' });
+    }
+  };
+
+  const importLocalBackup = async (file: File) => {
+    try {
+      const result = importLocalBackupText(await file.text());
+      notifications.show({
+        title:
+          result.matchedBooks > 0
+            ? t('settings.localBackupImported', {
+                annotations: result.annotations,
+                progress: result.progress,
+              })
+            : t('settings.localBackupNoMatches'),
+        message: result.skippedBooks > 0 ? t('settings.localBackupSkipped', { count: result.skippedBooks }) : undefined,
+        color: result.matchedBooks > 0 ? 'green' : 'orange',
+      });
+    } catch {
+      notifications.show({ title: t('settings.localBackupImportError'), color: 'red' });
+    }
   };
 
   const readerPatch = (patch: Partial<ReaderSettings>) => updateReaderDefaults(patch);
@@ -486,6 +522,32 @@ function SettingsPage() {
           )}
         </div>
       </SectionCard>
+
+      {localBooksCount > 0 && (
+        <SectionCard title={t('settings.localBackup')} description={t('settings.localBackupHint')}>
+          <div className='flex flex-wrap gap-2'>
+            <Button variant='default' onClick={exportLocalBackup}>
+              <Download size={16} />
+              {t('settings.localBackupExport')}
+            </Button>
+            <Button variant='default' onClick={() => importBackupRef.current?.click()}>
+              <Upload size={16} />
+              {t('settings.localBackupImport')}
+            </Button>
+            <input
+              ref={importBackupRef}
+              type='file'
+              accept='.json,application/json'
+              className='hidden'
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void importLocalBackup(file);
+              }}
+            />
+          </div>
+        </SectionCard>
+      )}
 
       <SectionCard title={t('settings.account')}>
         <div className='flex flex-col gap-3'>

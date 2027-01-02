@@ -337,6 +337,17 @@
   "settings.upToDate": "Все скачанные книги актуальны.",
   "settings.saved": "Сохранено",
 
+  "settings.localBackup": "Резервная копия локальной библиотеки",
+  "settings.localBackupHint": "Экспорт закладок, выделений, заметок, прогресса чтения и избранного для локальных книг в JSON. Сами файлы книг не включаются.",
+  "settings.localBackupExport": "Экспортировать",
+  "settings.localBackupImport": "Импортировать",
+  "settings.localBackupExported": "Резервная копия экспортирована",
+  "settings.localBackupExportedStats": "Книг: {books}, закладок и заметок: {annotations}.",
+  "settings.localBackupImported": "Резервная копия импортирована. Закладки и заметки: {annotations}, позиции чтения: {progress}.",
+  "settings.localBackupNoMatches": "В этой библиотеке не нашлось подходящих локальных книг для импорта.",
+  "settings.localBackupSkipped": "Книг, которых нет в библиотеке: {count}.",
+  "settings.localBackupImportError": "Не удалось импортировать файл резервной копии.",
+
   "status.onDevice": "На устройстве",
   "status.notOnDevice": "Не на устройстве",
   "status.downloading": "Скачивание",

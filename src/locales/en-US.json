@@ -337,6 +337,17 @@
   "settings.upToDate": "All downloaded books are up to date.",
   "settings.saved": "Saved",
 
+  "settings.localBackup": "Local library backup",
+  "settings.localBackupHint": "Export bookmarks, highlights, notes, reading progress and favorites for local books as JSON. Book files themselves are not included.",
+  "settings.localBackupExport": "Export backup",
+  "settings.localBackupImport": "Import backup",
+  "settings.localBackupExported": "Backup exported",
+  "settings.localBackupExportedStats": "Books: {books}, bookmarks and notes: {annotations}.",
+  "settings.localBackupImported": "Backup imported. Bookmarks and notes: {annotations}; reading positions: {progress}.",
+  "settings.localBackupNoMatches": "No matching local books were found in this library.",
+  "settings.localBackupSkipped": "Books not found in this library: {count}.",
+  "settings.localBackupImportError": "Could not import this backup file.",
+
   "status.onDevice": "On device",
   "status.notOnDevice": "Not on device",
   "status.downloading": "Downloading",

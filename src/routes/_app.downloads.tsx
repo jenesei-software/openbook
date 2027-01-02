@@ -23,6 +23,7 @@ import { useAuth } from '../lib/app/auth';
 import { removeBookFromCache } from '../lib/data/book-source';
 import type { DownloadRow, ItemRow, QueueRow } from '../lib/data/db';
 import { cancelDownload, deleteDownload, startDownload } from '../lib/data/downloads';
+import { deleteLocalBook } from '../lib/data/local-library';
 import { storageEstimate } from '../lib/data/opfs';
 import { useDownloadsList, useItems, useQueueList } from '../lib/data/queries';
 import { deviceStatusOf, formatBytes } from '../lib/data/status';
@@ -170,6 +171,18 @@ function DownloadsPage() {
 
   const removeOne = (row: DownloadRow) => {
     void deleteDownload(row.itemId);
+  };
+
+  const confirmRemoveLocal = (item: ItemRow) => {
+    modals.openConfirmModal({
+      title: t('book.deleteLocalConfirmTitle'),
+      children: <p className='text-sm text-[var(--muted)]'>{t('book.deleteLocalConfirmBody')}</p>,
+      labels: { confirm: t('book.deleteLocal'), cancel: t('common.cancel') },
+      confirmProps: { color: 'red' },
+      onConfirm: () => {
+        void deleteLocalBook(item.id);
+      },
+    });
   };
 
   // Responsive grid of downloaded books.
@@ -436,7 +449,12 @@ function DownloadsPage() {
                         t={t}
                       />
                     ) : entry.kind === 'local' ? (
-                      <LocalGridCard key={entry.item.id} item={entry.item} t={t} />
+                      <LocalGridCard
+                        key={entry.item.id}
+                        item={entry.item}
+                        onRemove={() => confirmRemoveLocal(entry.item)}
+                        t={t}
+                      />
                     ) : (
                       <IssueGridCard
                         key={entry.row.itemId}
@@ -589,7 +607,15 @@ function CacheGridCard({
   );
 }
 
-function LocalGridCard({ item, t }: { item: ItemRow; t: ReturnType<typeof useI18n>['t'] }) {
+function LocalGridCard({
+  item,
+  onRemove,
+  t,
+}: {
+  item: ItemRow;
+  onRemove: () => void;
+  t: ReturnType<typeof useI18n>['t'];
+}) {
   const meta = itemMeta(item);
   return (
     <div className='ob-downloads-card group'>
@@ -608,9 +634,15 @@ function LocalGridCard({ item, t }: { item: ItemRow; t: ReturnType<typeof useI18
       </div>
       <div className='flex items-center justify-between gap-1 px-0.5 pt-1.5'>
         <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(item.size)}</span>
-        <span className='inline-flex h-7 shrink-0 items-center rounded-full bg-[var(--accent-soft)] px-2 text-[11px] font-semibold text-[var(--accent)]'>
-          {t('book.local')}
-        </span>
+        <button
+          type='button'
+          aria-label={t('downloads.remove')}
+          title={t('downloads.remove')}
+          onClick={onRemove}
+          className='inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-sm transition hover:border-[var(--danger)] hover:text-[var(--danger)]'
+        >
+          <Trash2 size={15} className='shrink-0' />
+        </button>
       </div>
     </div>
   );

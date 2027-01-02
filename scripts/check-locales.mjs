@@ -1,10 +1,10 @@
 ﻿import { readFile } from 'node:fs/promises';
 
-// UI copy lives only in the locale files. en.json is the reference:
+// UI copy lives only in the locale files. en-US.json is the reference:
 // every locale must contain the same keys with non-empty string values.
 const localesDirectory = new URL('../src/locales/', import.meta.url);
-const referenceLocale = 'en';
-const locales = ['en', 'ru'];
+const referenceLocale = 'en-US';
+const locales = ['en-US', 'ru-RU'];
 
 function flatten(value, prefix = '') {
   if (value === null || typeof value !== 'object') return { [prefix]: value };

@@ -14,7 +14,7 @@ import {
   Title,
 } from '../components/ui/core';
 import { useAuth } from '../lib/app/auth';
-import { useI18n } from '../lib/i18n/i18n';
+import { type Locale, useI18n } from '../lib/i18n/i18n';
 import { JellyfinError } from '../lib/jellyfin/client';
 
 export const Route = createFileRoute('/sign-in')({
@@ -217,11 +217,11 @@ function SignInPage() {
                 <SegmentedControl
                   className='w-auto'
                   data={[
-                    { value: 'ru', label: 'Рус' },
-                    { value: 'en', label: 'Eng' },
+                    { value: 'ru-RU', label: 'Рус' },
+                    { value: 'en-US', label: 'Eng' },
                   ]}
                   value={locale}
-                  onChange={(next: 'ru' | 'en') => setLocale(next)}
+                  onChange={(next: Locale) => setLocale(next)}
                 />
               </div>
             </Stack>

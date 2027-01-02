@@ -256,11 +256,11 @@ function SettingsPage() {
           <Field label={t('settings.language')}>
             <SegmentedControl
               data={[
-                { value: 'ru', label: t('settings.languageRu') },
-                { value: 'en', label: t('settings.languageEn') },
+                { value: 'ru-RU', label: t('settings.languageRu') },
+                { value: 'en-US', label: t('settings.languageEn') },
               ]}
               value={locale}
-              onChange={(value: 'ru' | 'en') => setLocale(value)}
+              onChange={(value: 'ru-RU' | 'en-US') => setLocale(value)}
             />
           </Field>
           <Field label={t('settings.themePreset')}>

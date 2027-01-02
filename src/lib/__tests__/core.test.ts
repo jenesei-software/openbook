@@ -4,7 +4,7 @@ import { getFolderTransitionDirection, getPageTransitionDirection } from '../app
 import type { DownloadRow, ItemRow, ProgressRow } from '../data/db';
 import { sanitizeFileName } from '../data/downloads';
 import { deviceStatusOf, formatBytes, isFinished, isOnDevice, isReading, readPercent } from '../data/status';
-import { detectLocale } from '../i18n/detect-locale';
+import { detectLocale, normalizeLocale } from '../i18n/detect-locale';
 import { buildQuery, normalizeServerUrl, PROGRESS_SCALE_TICKS, serverVersionOf } from '../jellyfin/client';
 import { type BaseItem, extensionFor, formatOf, itemAuthors } from '../jellyfin/types';
 
@@ -216,12 +216,20 @@ describe('page transition direction', () => {
 
 describe('locale detection', () => {
   it('picks the first supported browser language and falls back to Russian', () => {
-    expect(detectLocale(['en-US', 'ru-RU'])).toBe('en');
-    expect(detectLocale(['de-DE', 'ru-RU'])).toBe('ru');
-    expect(detectLocale(['en_GB'])).toBe('en');
-    expect(detectLocale(['fr-FR'])).toBe('ru');
-    expect(detectLocale([])).toBe('ru');
-    expect(detectLocale(undefined)).toBe('ru');
+    expect(detectLocale(['en-US', 'ru-RU'])).toBe('en-US');
+    expect(detectLocale(['de-DE', 'ru-RU'])).toBe('ru-RU');
+    expect(detectLocale(['en_GB'])).toBe('en-US');
+    expect(detectLocale(['fr-FR'])).toBe('ru-RU');
+    expect(detectLocale([])).toBe('ru-RU');
+    expect(detectLocale(undefined)).toBe('ru-RU');
+  });
+
+  it('normalizes legacy locale codes to full tags', () => {
+    expect(normalizeLocale('ru')).toBe('ru-RU');
+    expect(normalizeLocale('en')).toBe('en-US');
+    expect(normalizeLocale('ru-ru')).toBe('ru-RU');
+    expect(normalizeLocale('en_GB')).toBe('en-US');
+    expect(normalizeLocale('de-DE')).toBeNull();
   });
 });
 

@@ -163,7 +163,7 @@ src/
     i18n/            # i18n provider, message keys, language detection
     jellyfin/        # Jellyfin API client and types
     __tests__/       # unit tests
-  locales/           # en.json / ru.json
+  locales/           # en-US.json / ru-RU.json
   styles.css
   main.tsx / router.tsx
 resources/           # PWA source assets: icon.svg and service worker template
@@ -179,7 +179,7 @@ Issues and pull requests are welcome. Before opening a PR, please run:
 corepack pnpm check
 ```
 
-Keep the existing code style (Biome, single quotes, 2-space indentation), add English comments, and update both `src/locales/en.json` and `src/locales/ru.json` when changing UI copy.
+Keep the existing code style (Biome, single quotes, 2-space indentation), add English comments, and update both `src/locales/en-US.json` and `src/locales/ru-RU.json` when changing UI copy.
 
 ## Acknowledgements
 

@@ -44,7 +44,7 @@ export function timeAgo(timestamp: number, locale: string): string {
   if (!timestamp) return '';
   const diff = Math.max(0, Date.now() - timestamp);
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 1) return locale === 'ru' ? 'только что' : 'just now';
+  if (minutes < 1) return locale === 'ru-RU' ? 'только что' : 'just now';
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   if (minutes < 60) return formatter.format(-minutes, 'minute');
   const hours = Math.floor(minutes / 60);

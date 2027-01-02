@@ -1,5 +1,5 @@
 ﻿import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { type AppLocale, detectLocale } from './detect-locale';
+import { type AppLocale, DEFAULT_LOCALE, detectLocale, normalizeLocale } from './detect-locale';
 import { type MessageKey, messages } from './messages';
 
 export type Locale = AppLocale;
@@ -14,10 +14,14 @@ interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function readInitialLocale(): Locale {
-  if (typeof window === 'undefined') return 'ru';
+  if (typeof window === 'undefined') return DEFAULT_LOCALE;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'ru' || stored === 'en') return stored;
+    const normalized = normalizeLocale(stored);
+    if (normalized) {
+      if (stored !== normalized) window.localStorage.setItem(STORAGE_KEY, normalized);
+      return normalized;
+    }
   } catch {
     // Storage can be unavailable in private modes; fall through to browser detection.
   }
@@ -46,8 +50,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: MessageKey, params?: Record<string, string | number>) => {
-      const dictionary = locale === 'en' ? messages.en : messages.ru;
-      let text: string = dictionary[key] ?? messages.ru[key] ?? key;
+      const dictionary = locale === 'en-US' ? messages['en-US'] : messages['ru-RU'];
+      let text: string = dictionary[key] ?? messages['ru-RU'][key] ?? key;
       if (params) {
         for (const [name, value] of Object.entries(params)) {
           text = text.replaceAll(`{${name}}`, String(value));

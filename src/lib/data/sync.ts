@@ -6,6 +6,7 @@ import {
   type FolderRow,
   getDb,
   type ItemRow,
+  type ProgressRow,
   type QueueKind,
   readSetting,
   writeSetting,
@@ -16,6 +17,68 @@ const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function now(): number {
   return Date.now();
+}
+
+function sameValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return left.length === right.length && left.every((value, index) => sameValue(value, right[index]));
+  }
+  if (left && right && typeof left === 'object' && typeof right === 'object') {
+    return JSON.stringify(left) === JSON.stringify(right);
+  }
+  return false;
+}
+
+/** Compares synced rows while ignoring bookkeeping timestamps so unchanged rows are not rewritten. */
+function sameRowIgnoringTimestamp<T extends { updatedAt: number }>(existing: T, incoming: T): boolean {
+  const keys = new Set<string>([...Object.keys(existing), ...Object.keys(incoming)]);
+  for (const key of keys) {
+    // Collection rows carry virtual `$...` properties and sync bookkeeping timestamps.
+    if (key === 'updatedAt' || key.startsWith('$')) continue;
+    let left = (existing as Record<string, unknown>)[key];
+    let right = (incoming as Record<string, unknown>)[key];
+    if (key === 'source') {
+      if (left === 'jellyfin') left = undefined;
+      if (right === 'jellyfin') right = undefined;
+    }
+    if (!sameValue(left, right)) return false;
+  }
+  return true;
+}
+
+interface BatchChanges<T extends object> {
+  inserts?: T[];
+  updates?: Array<{ key: string; apply: (draft: T) => void }>;
+  deletes?: string[];
+}
+
+interface BatchCollection<T extends object> {
+  insert: (rows: T[]) => unknown;
+  update: (keys: string[], callback: (drafts: T[]) => void) => unknown;
+  delete: (keys: string[]) => unknown;
+}
+
+/**
+ * Applies all mutations for one collection in at most one insert/update/delete batch.
+ * Batching keeps the live-query subscribers from firing once per synced book, which
+ * otherwise freezes the UI while a large Jellyfin library is refreshing.
+ */
+function applyBatch<T extends object>(collection: BatchCollection<T>, changes: BatchChanges<T>): void {
+  if (changes.deletes?.length) collection.delete(changes.deletes);
+  if (changes.updates?.length) {
+    const updates = changes.updates;
+    collection.update(
+      updates.map((entry) => entry.key),
+      (drafts) => {
+        updates.forEach((entry, index) => {
+          const draft = drafts[index];
+          if (draft) entry.apply(draft);
+        });
+      },
+    );
+  }
+  if (changes.inserts?.length) collection.insert(changes.inserts);
 }
 
 export function serverPercentOf(item: BaseItem): number {
@@ -58,20 +121,9 @@ export function itemRowFromServer(item: BaseItem, parentIdOverride?: string | nu
   };
 }
 
-function upsertItem(row: ItemRow): void {
-  const db = getDb();
-  if (db.items.has(row.id)) {
-    db.items.update(row.id, (draft) => {
-      Object.assign(draft, row);
-      draft.updatedAt = now();
-    });
-  } else {
-    db.items.insert(row);
-  }
-}
-
 async function mergeServerProgress(items: ItemRow[]): Promise<void> {
   const db = getDb();
+  const changes: BatchChanges<ProgressRow> = { inserts: [], updates: [] };
   for (const item of items) {
     const existing = db.progress.get(item.id);
     const serverPercent = item.played ? 1 : item.serverPercent;
@@ -79,7 +131,7 @@ async function mergeServerProgress(items: ItemRow[]): Promise<void> {
     if (pending) continue;
     if (!existing) {
       if (serverPercent > 0) {
-        db.progress.insert({
+        changes.inserts!.push({
           itemId: item.id,
           percent: serverPercent,
           location: '',
@@ -95,28 +147,21 @@ async function mergeServerProgress(items: ItemRow[]): Promise<void> {
     const serverFinished = serverPercent >= 0.995;
     const localFinished = existing.percent >= 0.995;
     if (Math.abs(existing.percent - serverPercent) > 0.005 || serverFinished !== localFinished) {
-      db.progress.update(item.id, (draft) => {
-        draft.percent = serverPercent;
-        draft.location = '';
-        draft.page = null;
-        draft.pageCount = null;
-        draft.chapter = null;
-        draft.updatedAt = now();
-        draft.syncedAt = now();
+      changes.updates!.push({
+        key: item.id,
+        apply: (draft) => {
+          draft.percent = serverPercent;
+          draft.location = '';
+          draft.page = null;
+          draft.pageCount = null;
+          draft.chapter = null;
+          draft.updatedAt = now();
+          draft.syncedAt = now();
+        },
       });
     }
   }
-}
-
-function upsertFolder(row: FolderRow): void {
-  const db = getDb();
-  if (db.folders.has(row.id)) {
-    db.folders.update(row.id, (draft) => {
-      Object.assign(draft, row);
-    });
-  } else {
-    db.folders.insert(row);
-  }
+  applyBatch(db.progress, changes);
 }
 
 function isFolderItem(item: BaseItem): boolean {
@@ -127,7 +172,19 @@ function isFolderItem(item: BaseItem): boolean {
  * Syncs the Jellyfin library preserving its folder tree:
  * library roots and sub-folders go into the folders collection, books carry parentId.
  */
-export async function syncLibrary(session: jf.Session, signal?: AbortSignal): Promise<number> {
+let activeLibrarySync: { key: string; promise: Promise<number> } | null = null;
+
+export function syncLibrary(session: jf.Session, signal?: AbortSignal): Promise<number> {
+  const key = `${session.serverUrl}\n${session.userId}\n${session.token}`;
+  if (activeLibrarySync?.key === key) return activeLibrarySync.promise;
+  const promise = runSyncLibrary(session, signal).finally(() => {
+    if (activeLibrarySync?.promise === promise) activeLibrarySync = null;
+  });
+  activeLibrarySync = { key, promise };
+  return promise;
+}
+
+async function runSyncLibrary(session: jf.Session, signal?: AbortSignal): Promise<number> {
   const db = getDb();
   const views = await jf.getUserViews(session, signal);
   const bookLibraries = views.filter((view) => view.CollectionType === 'books');
@@ -220,18 +277,47 @@ export async function syncLibrary(session: jf.Session, signal?: AbortSignal): Pr
   }
 
   const aliveFolders = new Set(finalFolders.map((row) => row.id));
-  for (const row of finalFolders) upsertFolder(row);
+  const folderChanges: BatchChanges<FolderRow> = { inserts: [], updates: [], deletes: [] };
+  for (const row of finalFolders) {
+    const existing = db.folders.get(row.id);
+    if (!existing) {
+      folderChanges.inserts!.push(row);
+    } else if (!sameRowIgnoringTimestamp(existing, row)) {
+      folderChanges.updates!.push({
+        key: row.id,
+        apply: (draft) => {
+          Object.assign(draft, row);
+        },
+      });
+    }
+  }
   for (const existing of [...db.folders.values()]) {
     if (existing.source === 'local') continue;
-    if (!aliveFolders.has(existing.id)) db.folders.delete(existing.id);
+    if (!aliveFolders.has(existing.id)) folderChanges.deletes!.push(existing.id);
   }
+  applyBatch(db.folders, folderChanges);
 
   const alive = new Set(rows.map((row) => row.id));
-  for (const row of rows) upsertItem(row);
+  const itemChanges: BatchChanges<ItemRow> = { inserts: [], updates: [], deletes: [] };
+  for (const row of rows) {
+    const existing = db.items.get(row.id);
+    if (!existing) {
+      itemChanges.inserts!.push(row);
+    } else if (!sameRowIgnoringTimestamp(existing, row)) {
+      itemChanges.updates!.push({
+        key: row.id,
+        apply: (draft) => {
+          Object.assign(draft, row);
+          draft.updatedAt = now();
+        },
+      });
+    }
+  }
   for (const existing of [...db.items.values()]) {
     if (existing.source === 'local') continue;
-    if (!alive.has(existing.id)) db.items.delete(existing.id);
+    if (!alive.has(existing.id)) itemChanges.deletes!.push(existing.id);
   }
+  applyBatch(db.items, itemChanges);
   await mergeServerProgress(rows);
   try {
     await syncCollections(session, signal);
@@ -246,6 +332,7 @@ async function syncCollections(session: jf.Session, signal?: AbortSignal): Promi
   const db = getDb();
   const collections = await jf.getAllCollections(session, signal);
   const seen = new Set<string>();
+  const changes: BatchChanges<CollectionRow> = { inserts: [], updates: [], deletes: [] };
   for (const collection of collections) {
     if (signal?.aborted) return;
     const existing = db.collections.get(collection.Id);
@@ -268,17 +355,21 @@ async function syncCollections(session: jf.Session, signal?: AbortSignal): Promi
       itemIds,
       updatedAt: now(),
     };
-    if (db.collections.has(row.id)) {
-      db.collections.update(row.id, (draft) => {
-        Object.assign(draft, row);
+    if (!existing) {
+      changes.inserts!.push(row);
+    } else if (!sameRowIgnoringTimestamp(existing, row)) {
+      changes.updates!.push({
+        key: row.id,
+        apply: (draft) => {
+          Object.assign(draft, row);
+        },
       });
-    } else {
-      db.collections.insert(row);
     }
   }
   for (const existing of [...db.collections.values()]) {
-    if (!seen.has(existing.id)) db.collections.delete(existing.id);
+    if (!seen.has(existing.id)) changes.deletes!.push(existing.id);
   }
+  applyBatch(db.collections, changes);
 }
 
 /* --------------------------------- Queue --------------------------------- */

@@ -22,12 +22,12 @@ OpenBook is a frontend-only application: there is no backend to host, all data s
 
 Screenshots use public-domain books from [Project Gutenberg](https://www.gutenberg.org/) in the local library mode.
 
-| Home | Library |
-| :---: | :---: |
+|                       Home                        |                     Library                      |
+| :-----------------------------------------------: | :----------------------------------------------: |
 | ![Home screen](docs/screenshots/home-desktop.png) | ![Library](docs/screenshots/library-desktop.png) |
 
-| Book details | Reader |
-| :---: | :---: |
+|                    Book details                    |                       Reader                        |
+| :------------------------------------------------: | :-------------------------------------------------: |
 | ![Book details](docs/screenshots/book-desktop.png) | ![EPUB reader](docs/screenshots/reader-desktop.png) |
 
 <p align="center">

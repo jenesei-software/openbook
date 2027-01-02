@@ -706,7 +706,7 @@ function ReadPage() {
 
       {chrome && showReader && viewReady && <ReaderTopBar title={item.name} theme={theme} onClose={closeReader} />}
 
-      {showReader && viewReady && (
+      {showReader && viewReady && loc && (
         <div
           className='ob-reader-page-indicator'
           data-no-tap

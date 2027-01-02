@@ -72,6 +72,8 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
   const bookRef = useRef<any>(null);
   const tocRef = useRef<TocItem[]>([]);
   const currentCfiRef = useRef<string | null>(initialLocation ?? null);
+  const initialPercentRef = useRef(initialPercent ?? 0);
+  initialPercentRef.current = initialPercent ?? 0;
   const locationsReadyRef = useRef(false);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -107,29 +109,33 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
     try {
       const cfi: string = location?.start?.cfi ?? '';
       if (cfi) currentCfiRef.current = cfi;
+      const locationsReady = locationsReadyRef.current;
       // A freshly created book has no location map yet. Reporting the spine-index fallback
       // at that point produces wrong percentages (e.g. "70%" for chapter two) and would
-      // overwrite real progress after switching reading modes. Wait for the map instead.
-      if (!locationsReadyRef.current) {
-        pendingLocationRef.current = location;
-        return;
-      }
+      // overwrite real progress after switching reading modes. Keep the saved percentage
+      // until the map is ready, but still report the page number right away so the reader
+      // does not show a stale "1" while locations are being generated.
+      if (!locationsReady) pendingLocationRef.current = location;
       const book = bookRef.current;
       let percent: number | undefined;
-      if (book?.locations?.length?.() > 0 && cfi) {
-        try {
-          percent = book.locations.percentageFromCfi(cfi);
-        } catch {
-          percent = undefined;
+      if (locationsReady) {
+        if (book?.locations?.length?.() > 0 && cfi) {
+          try {
+            percent = book.locations.percentageFromCfi(cfi);
+          } catch {
+            percent = undefined;
+          }
         }
-      }
-      if (percent === undefined) percent = location?.start?.percentage;
-      if (percent === undefined && book?.spine) {
-        const index = location?.start?.index ?? 0;
-        const total = book.spine.length || 1;
-        const displayed = location?.start?.displayed;
-        const within = displayed?.total ? (displayed.page - 1) / displayed.total : 0;
-        percent = Math.max(0, Math.min(1, (index + within) / total));
+        if (percent === undefined) percent = location?.start?.percentage;
+        if (percent === undefined && book?.spine) {
+          const index = location?.start?.index ?? 0;
+          const total = book.spine.length || 1;
+          const displayed = location?.start?.displayed;
+          const within = displayed?.total ? (displayed.page - 1) / displayed.total : 0;
+          percent = Math.max(0, Math.min(1, (index + within) / total));
+        }
+      } else {
+        percent = initialPercentRef.current;
       }
       const scrolled = settingsRef.current.flow === 'scrolled';
       // In continuous scroll mode epub.js can report atEnd for a partially filled window;

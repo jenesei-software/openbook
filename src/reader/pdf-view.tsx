@@ -87,18 +87,21 @@ export const PdfView = forwardRef<ReaderViewHandle, ReaderViewProps>(function Pd
         }
         docRef.current = doc;
         const count: number = doc.numPages;
-        setNumPages(count);
-        const toc = await flattenOutline(doc, await doc.getOutline().catch(() => null));
-        if (disposed) return;
-        tocRef.current = toc;
-        callbacksRef.current.onToc(toc);
 
+        // Resolve the starting page before exposing numPages to the renderer, otherwise
+        // the first page is painted for a frame before restoring the saved position.
         let startPage = 1;
         const parsed = parseInt(String(initialLocation ?? ''), 10);
         if (Number.isFinite(parsed) && parsed > 0) startPage = parsed;
         else if ((initialPercent ?? 0) > 0.005) startPage = Math.round((initialPercent ?? 0) * count);
         startPage = Math.max(1, Math.min(count, startPage));
         setPage(startPage);
+        setNumPages(count);
+
+        const toc = await flattenOutline(doc, await doc.getOutline().catch(() => null));
+        if (disposed) return;
+        tocRef.current = toc;
+        callbacksRef.current.onToc(toc);
       } catch (err) {
         if (disposed) return;
         const message = err instanceof Error ? err.message : 'Could not open this PDF.';

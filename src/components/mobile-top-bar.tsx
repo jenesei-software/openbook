@@ -24,7 +24,7 @@ interface MobileTopBarProps {
   fullBleed?: boolean;
 }
 
-/** Sticky mobile top bar with liquidglass buttons; on iOS the native scroll-edge effect handles the top blur. */
+/** Sticky mobile top bar with liquidglass buttons; iOS uses the full-width frosted toolbar band. */
 function isIOSDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   return (
@@ -35,7 +35,7 @@ function isIOSDevice(): boolean {
 export function MobileTopBar({ title, subtitle, actions, back, fullBleed = true }: MobileTopBarProps) {
   const isMobile = useMediaQuery('(max-width: 639px)');
   if (!isMobile) return null;
-  const toolbarEdge = isIOSDevice() ? 'none' : 'soft';
+  const toolbarEdge = isIOSDevice() ? 'uniform' : 'soft';
 
   const style: CSSProperties = {
     top: 0,

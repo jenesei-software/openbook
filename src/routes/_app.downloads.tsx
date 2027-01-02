@@ -46,7 +46,8 @@ function queueLabel(row: QueueRow, t: ReturnType<typeof useI18n>['t']): string {
 type GridEntry =
   | { kind: 'download'; row: DownloadRow; item: ItemRow; outdated: boolean }
   | { kind: 'issue'; row: DownloadRow; item: ItemRow | undefined }
-  | { kind: 'cache'; item: ItemRow };
+  | { kind: 'cache'; item: ItemRow }
+  | { kind: 'local'; item: ItemRow };
 
 type GridRow =
   { type: 'header'; key: string; title: string; count: number } | { type: 'items'; key: string; entries: GridEntry[] };
@@ -66,6 +67,10 @@ function DownloadsPage() {
   const [syncingNow, setSyncingNow] = useState(false);
 
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const localBooks = useMemo(
+    () => items.filter((item) => item.source === 'local').sort((a, b) => a.sortName.localeCompare(b.sortName)),
+    [items],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -170,16 +175,18 @@ function DownloadsPage() {
   // Responsive grid of downloaded books.
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  const hasAny = downloads.length > 0 || active.length > 0 || cacheLoading.length > 0 || cacheBooks.length > 0;
+  const hasAny =
+    downloads.length > 0 ||
+    active.length > 0 ||
+    cacheLoading.length > 0 ||
+    cacheBooks.length > 0 ||
+    localBooks.length > 0;
   // Only our downloaded books count here; navigator.storage.estimate() reports the whole origin
   // (dev cache, other local apps, cover cache) and fluctuates wildly on mobile.
+  const localUsedBytes = useMemo(() => localBooks.reduce((total, item) => total + (item.size || 0), 0), [localBooks]);
   const usedBytes = useMemo(
-    () => [...onDevice, ...outdated].reduce((total, entry) => total + entry.row.bytes, 0),
-    [onDevice, outdated],
-  );
-  const localUsedBytes = useMemo(
-    () => items.reduce((total, item) => (item.source === 'local' ? total + (item.size || 0) : total), 0),
-    [items],
+    () => [...onDevice, ...outdated].reduce((total, entry) => total + entry.row.bytes, 0) + localUsedBytes,
+    [onDevice, outdated, localUsedBytes],
   );
   useLayoutEffect(() => {
     const element = wrapperRef.current;
@@ -202,8 +209,9 @@ function DownloadsPage() {
   const rows = useMemo<GridRow[]>(() => {
     const sections: Array<{ title?: string; entries: GridEntry[] }> = [];
     if (onDevice.length > 0) {
-      // The page itself is called "On device", so this main section needs no duplicate heading.
+      // When local books are present the page has two lists: Jellyfin downloads and local books.
       sections.push({
+        title: localBooks.length > 0 ? 'Jellyfin' : undefined,
         entries: onDevice.map(({ row, item }) => ({ kind: 'download', row, item, outdated: false })),
       });
     }
@@ -225,6 +233,12 @@ function DownloadsPage() {
         entries: cacheBooks.map((item) => ({ kind: 'cache', item })),
       });
     }
+    if (localBooks.length > 0) {
+      sections.push({
+        title: t('downloads.localTitle'),
+        entries: localBooks.map((item) => ({ kind: 'local', item })),
+      });
+    }
     const out: GridRow[] = [];
     for (const section of sections) {
       if (section.title) {
@@ -244,7 +258,7 @@ function DownloadsPage() {
       }
     }
     return out;
-  }, [onDevice, outdated, issues, cacheBooks, itemsById, columns, t]);
+  }, [onDevice, outdated, issues, cacheBooks, localBooks, itemsById, columns, t]);
 
   const pending = queue.length;
   const statusIcon = !online ? (
@@ -421,6 +435,8 @@ function DownloadsPage() {
                         onRemove={() => removeBookFromCache(entry.item)}
                         t={t}
                       />
+                    ) : entry.kind === 'local' ? (
+                      <LocalGridCard key={entry.item.id} item={entry.item} t={t} />
                     ) : (
                       <IssueGridCard
                         key={entry.row.itemId}
@@ -568,6 +584,33 @@ function CacheGridCard({
         >
           <Trash2 size={15} className='shrink-0' />
         </button>
+      </div>
+    </div>
+  );
+}
+
+function LocalGridCard({ item, t }: { item: ItemRow; t: ReturnType<typeof useI18n>['t'] }) {
+  const meta = itemMeta(item);
+  return (
+    <div className='ob-downloads-card group'>
+      <Link to='/book/$bookId' params={{ bookId: item.id }} className='block'>
+        <BookCover item={item} />
+      </Link>
+      <Link
+        to='/book/$bookId'
+        params={{ bookId: item.id }}
+        className='ob-clamp-2 min-w-0 px-0.5 pt-1.5 text-sm font-semibold leading-snug hover:underline'
+      >
+        {item.name}
+      </Link>
+      <div className='min-w-0 px-0.5 pt-0.5 text-xs leading-4 text-[var(--muted)]'>
+        {meta ? <div className='truncate'>{meta}</div> : null}
+      </div>
+      <div className='flex items-center justify-between gap-1 px-0.5 pt-1.5'>
+        <span className='min-w-0 truncate text-xs tabular-nums text-[var(--muted)]'>{formatBytes(item.size)}</span>
+        <span className='inline-flex h-7 shrink-0 items-center rounded-full bg-[var(--accent-soft)] px-2 text-[11px] font-semibold text-[var(--accent)]'>
+          {t('book.local')}
+        </span>
       </div>
     </div>
   );

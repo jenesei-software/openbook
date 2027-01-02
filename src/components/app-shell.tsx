@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
-import { useQueueList, useVisibleCollections } from '../lib/data/queries';
+import { useItems, useQueueList, useVisibleCollections } from '../lib/data/queries';
 import { useI18n } from '../lib/i18n/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
 import { AppLogo } from './app-logo';
@@ -97,9 +97,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { session, localMode, signOut } = useAuth();
   const { appearance, updateAppearance } = useSettingsStore();
   const visibleCollections = useVisibleCollections();
+  const items = useItems();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const section = mobileSection(pathname);
   const showCollections = !localMode && visibleCollections.length > 0;
+  const showDownloads = !localMode || items.some((item) => item.source === 'local');
 
   const themeIcon =
     appearance.theme === 'light' ? (
@@ -165,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           },
         ]
       : []),
-    ...(!localMode
+    ...(showDownloads
       ? [
           {
             value: 'downloads',
@@ -203,7 +205,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav className='mt-4 flex flex-1 flex-col gap-1'>
           {SIDEBAR_NAV.filter(
-            (item) => !(localMode && item.to === '/downloads') && !(item.to === '/collections' && !showCollections),
+            (item) =>
+              !(item.to === '/downloads' && !showDownloads) && !(item.to === '/collections' && !showCollections),
           ).map((item) => {
             const active = isActivePath(pathname, item.to);
             const Icon = item.icon;

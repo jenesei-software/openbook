@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { BookCard } from '../components/book-card';
+import { CollectionCard } from '../components/collection-card';
 import { HScroll } from '../components/h-scroll';
 import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
@@ -10,7 +11,7 @@ import { Button } from '../components/ui/core';
 import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import type { ItemRow, ProgressRow } from '../lib/data/db';
-import { useDownloadsMap, useItems, useProgressMap } from '../lib/data/queries';
+import { useCollectionsList, useDownloadsMap, useItems, useProgressMap } from '../lib/data/queries';
 import { isFinished, isReading, readPercent } from '../lib/data/status';
 import { useI18n } from '../lib/i18n/i18n';
 import type { FilterId, SortId } from './_app.library';
@@ -76,6 +77,19 @@ function HomePage() {
   const items = useItems();
   const progressMap = useProgressMap();
   const downloadsMap = useDownloadsMap();
+  const collections = useCollectionsList();
+
+  const collectionCards = useMemo(() => {
+    if (localMode) return [];
+    const ids = new Set(items.filter((item) => item.source !== 'local').map((item) => item.id));
+    return collections
+      .map((collection) => ({
+        collection,
+        count: collection.itemIds.filter((id) => ids.has(id)).length,
+      }))
+      .filter((entry) => entry.count > 0)
+      .sort((a, b) => a.collection.sortName.localeCompare(b.collection.sortName));
+  }, [collections, items, localMode]);
 
   const sections = useMemo(() => {
     const lastActivity = (item: ItemRow): number => {
@@ -160,6 +174,24 @@ function HomePage() {
           progressMap={progressMap}
           downloadsMap={downloadsMap}
         />
+      )}
+
+      {collectionCards.length > 0 && (
+        <section className='min-w-0'>
+          <div className='mb-3 flex items-center justify-between gap-2'>
+            <h2 className='text-lg font-bold tracking-tight sm:text-xl'>{t('home.collections')}</h2>
+          </div>
+          <HScroll grid ariaLabel={t('home.collections')} className='ob-shelf-grid pb-2'>
+            {collectionCards.map(({ collection, count }) => (
+              <CollectionCard
+                key={collection.id}
+                collection={collection}
+                count={count}
+                className='w-[132px] shrink-0 sm:w-[150px]'
+              />
+            ))}
+          </HScroll>
+        </section>
       )}
 
       {!localMode && (

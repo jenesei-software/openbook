@@ -85,6 +85,16 @@ export interface AnnotationRow {
 
 export type DownloadStatus = 'queued' | 'downloading' | 'done' | 'error' | 'missing';
 
+export interface CollectionRow {
+  id: string;
+  name: string;
+  sortName: string;
+  overview: string;
+  imageTag: string | null;
+  itemIds: string[];
+  updatedAt: number;
+}
+
 export interface DownloadRow {
   itemId: string;
   format: BookFormat;
@@ -121,8 +131,8 @@ export interface SettingRow {
 async function buildDb() {
   const idb = await createIndexedDB({
     name: 'openbook',
-    version: 2,
-    stores: ['items', 'folders', 'progress', 'annotations', 'downloads', 'queue'],
+    version: 3,
+    stores: ['items', 'folders', 'progress', 'annotations', 'downloads', 'collections', 'queue'],
   });
 
   const items = createCollection(
@@ -170,6 +180,15 @@ async function buildDb() {
     }),
   );
 
+  const collections = createCollection(
+    indexedDBCollectionOptions<CollectionRow>({
+      id: 'collections',
+      db: idb,
+      name: 'collections',
+      getKey: (row) => row.id,
+    }),
+  );
+
   const queue = createCollection(
     indexedDBCollectionOptions<QueueRow>({
       id: 'queue',
@@ -193,11 +212,12 @@ async function buildDb() {
     progress.preload(),
     annotations.preload(),
     downloads.preload(),
+    collections.preload(),
     queue.preload(),
     settings.preload(),
   ]);
 
-  return { idb, items, folders, progress, annotations, downloads, queue, settings };
+  return { idb, items, folders, progress, annotations, downloads, collections, queue, settings };
 }
 
 export type AppDb = Awaited<ReturnType<typeof buildDb>>;
@@ -242,7 +262,15 @@ export function writeSetting(db: AppDb, key: string, value: unknown): void {
 }
 
 export async function wipeLocalData(db: AppDb): Promise<void> {
-  for (const table of [db.items, db.folders, db.progress, db.annotations, db.downloads, db.queue] as const) {
+  for (const table of [
+    db.items,
+    db.folders,
+    db.progress,
+    db.annotations,
+    db.downloads,
+    db.collections,
+    db.queue,
+  ] as const) {
     for (const key of [...table.keys()]) table.delete(key);
   }
 }
@@ -264,6 +292,7 @@ export async function wipeJellyfinData(db: AppDb): Promise<void> {
     if (!localItemIds.has(row.itemId)) db.annotations.delete(row.id);
   }
   for (const row of [...db.downloads.values()]) db.downloads.delete(row.itemId);
+  for (const row of [...db.collections.values()]) db.collections.delete(row.id);
   for (const row of [...db.queue.values()]) db.queue.delete(row.id);
 }
 

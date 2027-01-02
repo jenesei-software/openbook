@@ -25,6 +25,12 @@ export function useProgressMap() {
   return useMemo(() => new Map(list.map((row) => [row.itemId, row])), [list]);
 }
 
+export function useCollectionsList() {
+  const collection = getDb().collections;
+  const { data } = useLiveQuery((q) => q.from({ item: collection }));
+  return data ?? [];
+}
+
 export function useDownloadsList() {
   const collection = getDb().downloads;
   const { data } = useLiveQuery((q) => q.from({ download: collection }));

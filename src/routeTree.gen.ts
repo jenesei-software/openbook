@@ -17,6 +17,7 @@ import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as ReadBookIdRouteImport } from './routes/read.$bookId'
 import { Route as AppBookBookIdRouteImport } from './routes/_app.book.$bookId'
+import { Route as AppCollectionCollectionIdRouteImport } from './routes/_app.collection.$collectionId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -57,6 +58,12 @@ const AppBookBookIdRoute = AppBookBookIdRouteImport.update({
   path: '/book/$bookId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCollectionCollectionIdRoute =
+  AppCollectionCollectionIdRouteImport.update({
+    id: '/collection/$collectionId',
+    path: '/collection/$collectionId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/read/$bookId': typeof ReadBookIdRoute
   '/book/$bookId': typeof AppBookBookIdRoute
+  '/collection/$collectionId': typeof AppCollectionCollectionIdRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -75,6 +83,7 @@ export interface FileRoutesByTo {
   '/read/$bookId': typeof ReadBookIdRoute
   '/': typeof AppIndexRoute
   '/book/$bookId': typeof AppBookBookIdRoute
+  '/collection/$collectionId': typeof AppCollectionCollectionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,6 +95,7 @@ export interface FileRoutesById {
   '/read/$bookId': typeof ReadBookIdRoute
   '/_app/': typeof AppIndexRoute
   '/_app/book/$bookId': typeof AppBookBookIdRoute
+  '/_app/collection/$collectionId': typeof AppCollectionCollectionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/read/$bookId'
     | '/book/$bookId'
+    | '/collection/$collectionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/read/$bookId'
     | '/'
     | '/book/$bookId'
+    | '/collection/$collectionId'
   id:
     | '__root__'
     | '/_app'
@@ -116,6 +128,7 @@ export interface FileRouteTypes {
     | '/read/$bookId'
     | '/_app/'
     | '/_app/book/$bookId'
+    | '/_app/collection/$collectionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -182,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBookBookIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/collection/$collectionId': {
+      id: '/_app/collection/$collectionId'
+      path: '/collection/$collectionId'
+      fullPath: '/collection/$collectionId'
+      preLoaderRoute: typeof AppCollectionCollectionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -191,6 +211,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppBookBookIdRoute: typeof AppBookBookIdRoute
+  AppCollectionCollectionIdRoute: typeof AppCollectionCollectionIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -199,6 +220,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppBookBookIdRoute: AppBookBookIdRoute,
+  AppCollectionCollectionIdRoute: AppCollectionCollectionIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

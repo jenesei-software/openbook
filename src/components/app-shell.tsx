@@ -52,13 +52,24 @@ function MobileTabLink({ href, ...props }: { href: string } & Record<string, unk
 function isActivePath(pathname: string, to: string): boolean {
   if (to === '/') return pathname === '/';
   if (to === '/library')
-    return pathname === '/library' || pathname.startsWith('/library/') || pathname.startsWith('/book/');
+    return (
+      pathname === '/library' ||
+      pathname.startsWith('/library/') ||
+      pathname.startsWith('/book/') ||
+      pathname.startsWith('/collection/')
+    );
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
 function mobileSection(pathname: string): MobileSection {
   if (pathname === '/') return 'home';
-  if (pathname === '/library' || pathname.startsWith('/library/') || pathname.startsWith('/book/')) return 'library';
+  if (
+    pathname === '/library' ||
+    pathname.startsWith('/library/') ||
+    pathname.startsWith('/book/') ||
+    pathname.startsWith('/collection/')
+  )
+    return 'library';
   if (pathname === '/downloads' || pathname.startsWith('/downloads/')) return 'downloads';
   return 'settings';
 }

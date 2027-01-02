@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookCard } from '../components/book-card';
+import { CollectionCard } from '../components/collection-card';
 import { FolderCard } from '../components/folder-card';
 import { HScroll } from '../components/h-scroll';
 import { PageHeader } from '../components/page-header';
@@ -14,7 +15,7 @@ import { UploadBooksModal } from '../components/upload-books-modal';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
 import type { FolderRow, ItemRow, ProgressRow } from '../lib/data/db';
-import { useDownloadsMap, useFoldersList, useItems, useProgressMap } from '../lib/data/queries';
+import { useCollectionsList, useDownloadsMap, useFoldersList, useItems, useProgressMap } from '../lib/data/queries';
 import { deviceStatusOf, isFinished, isReading, readPercent } from '../lib/data/status';
 import { useI18n } from '../lib/i18n/i18n';
 
@@ -97,6 +98,7 @@ function LibraryPage() {
   const allFolders = useFoldersList();
   const progressMap = useProgressMap();
   const downloadsMap = useDownloadsMap();
+  const collections = useCollectionsList();
   const { gridColumns, preserveFolders } = useSettingsStore();
   const [sourceTab, setSourceTab] = useState<'jellyfin' | 'local'>(() =>
     sourceParam === 'local' || localMode ? 'local' : 'jellyfin',
@@ -117,6 +119,17 @@ function LibraryPage() {
     () => allItems.some((item) => item.source === 'local') || allFolders.some((folder) => folder.source === 'local'),
     [allItems, allFolders],
   );
+  const visibleCollections = useMemo(() => {
+    if (sourceTab !== 'jellyfin') return [];
+    const itemIds = new Set(items.map((item) => item.id));
+    return collections
+      .map((collection) => ({
+        collection,
+        count: collection.itemIds.filter((id) => itemIds.has(id)).length,
+      }))
+      .filter((entry) => entry.count > 0)
+      .sort((a, b) => a.collection.sortName.localeCompare(b.collection.sortName));
+  }, [collections, items, sourceTab]);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterId>(filterParam ?? 'all');
@@ -182,6 +195,7 @@ function LibraryPage() {
         ? folderParam
         : (singleLibrary?.id ?? '__root__');
   const isRootView = currentId === '__root__';
+  const isTopLevelView = isRootView || (singleLibrary !== null && currentId === singleLibrary.id);
   const currentFolder = folderById.get(currentId) ?? null;
 
   const breadcrumbs = useMemo(() => {
@@ -372,7 +386,18 @@ function LibraryPage() {
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [rows.length, containerWidth, columns, searching, filterActive, currentId, group, preserveFolders]);
+  }, [
+    rows.length,
+    containerWidth,
+    columns,
+    searching,
+    filterActive,
+    currentId,
+    group,
+    preserveFolders,
+    sourceTab,
+    visibleCollections.length,
+  ]);
 
   const rowVirtualizer = useWindowVirtualizer({
     count: rows.length,
@@ -578,11 +603,31 @@ function LibraryPage() {
         </HScroll>
       </div>
 
+      {sourceTab === 'jellyfin' && isTopLevelView && showFolderView && visibleCollections.length > 0 && (
+        <section className='flex flex-col gap-2 pb-2'>
+          <div className='flex items-baseline justify-between gap-2'>
+            <h2 className='text-base font-bold sm:text-lg'>{t('library.collections')}</h2>
+            <span className='text-xs text-[var(--muted)]'>{visibleCollections.length}</span>
+          </div>
+          {Array.from({ length: Math.ceil(visibleCollections.length / columns) }).map((_, rowIndex) => (
+            <div
+              key={rowIndex}
+              className='ob-card-grid pb-3'
+              style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+            >
+              {visibleCollections.slice(rowIndex * columns, (rowIndex + 1) * columns).map(({ collection, count }) => (
+                <CollectionCard key={collection.id} collection={collection} count={count} />
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+
       <div ref={wrapperRef} className='w-full'>
         {rows.length === 0 ? (
           (syncing || !initialized) && items.length === 0 ? (
             <BookGridSkeleton columns={columns} rows={2} />
-          ) : (
+          ) : visibleCollections.length > 0 ? null : (
             <StateView
               icon={!grouped && isRootView && showFolderView ? <Folder size={26} /> : <Search size={26} />}
               title={emptyTitle}

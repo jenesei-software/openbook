@@ -2,6 +2,7 @@ import * as jf from '../jellyfin/client';
 import { type BaseItem, formatOf, itemAuthors } from '../jellyfin/types';
 import {
   type AnnotationRow,
+  type CollectionRow,
   type FolderRow,
   getDb,
   type ItemRow,
@@ -232,8 +233,52 @@ export async function syncLibrary(session: jf.Session, signal?: AbortSignal): Pr
     if (!alive.has(existing.id)) db.items.delete(existing.id);
   }
   await mergeServerProgress(rows);
+  try {
+    await syncCollections(session, signal);
+  } catch {
+    // Collections are optional; keep the last synced list if the request fails.
+  }
   writeSetting(db, 'lastLibrarySync', now());
   return rows.length;
+}
+
+async function syncCollections(session: jf.Session, signal?: AbortSignal): Promise<void> {
+  const db = getDb();
+  const collections = await jf.getAllCollections(session, signal);
+  const seen = new Set<string>();
+  for (const collection of collections) {
+    if (signal?.aborted) return;
+    const existing = db.collections.get(collection.Id);
+    let itemIds: string[];
+    try {
+      const members = await jf.getCollectionItems(session, collection.Id, signal);
+      itemIds = members.map((member) => member.Id);
+    } catch {
+      if (!existing) continue;
+      itemIds = existing.itemIds;
+    }
+    seen.add(collection.Id);
+    const name = collection.Name || 'Collection';
+    const row: CollectionRow = {
+      id: collection.Id,
+      name,
+      sortName: (collection.SortName || name).toLowerCase(),
+      overview: collection.Overview ?? '',
+      imageTag: collection.ImageTags?.Primary ?? null,
+      itemIds,
+      updatedAt: now(),
+    };
+    if (db.collections.has(row.id)) {
+      db.collections.update(row.id, (draft) => {
+        Object.assign(draft, row);
+      });
+    } else {
+      db.collections.insert(row);
+    }
+  }
+  for (const existing of [...db.collections.values()]) {
+    if (!seen.has(existing.id)) db.collections.delete(existing.id);
+  }
 }
 
 /* --------------------------------- Queue --------------------------------- */

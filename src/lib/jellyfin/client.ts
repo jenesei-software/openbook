@@ -307,6 +307,55 @@ export function getBooks(session: Session, query: ItemQuery = {}, signal?: Abort
   });
 }
 
+export async function getAllCollections(session: Session, signal?: AbortSignal): Promise<BaseItem[]> {
+  const pageSize = 200;
+  const all: BaseItem[] = [];
+  let startIndex = 0;
+  for (let guard = 0; guard < 50; guard++) {
+    const response = await getBooks(
+      session,
+      { includeItemTypes: ['BoxSet'], sortBy: 'SortName', sortOrder: 'Ascending', limit: pageSize, startIndex },
+      signal,
+    );
+    const items = response.Items ?? [];
+    all.push(...items);
+    startIndex += items.length;
+    const total = response.TotalRecordCount ?? all.length;
+    if (items.length === 0 || startIndex >= total) break;
+  }
+  return all;
+}
+
+export async function getCollectionItems(
+  session: Session,
+  collectionId: string,
+  signal?: AbortSignal,
+): Promise<BaseItem[]> {
+  const pageSize = 500;
+  const all: BaseItem[] = [];
+  let startIndex = 0;
+  for (let guard = 0; guard < 50; guard++) {
+    const response = await getBooks(
+      session,
+      {
+        parentId: collectionId,
+        includeItemTypes: ['Book'],
+        sortBy: 'SortName',
+        sortOrder: 'Ascending',
+        limit: pageSize,
+        startIndex,
+      },
+      signal,
+    );
+    const items = response.Items ?? [];
+    all.push(...items);
+    startIndex += items.length;
+    const total = response.TotalRecordCount ?? all.length;
+    if (items.length === 0 || startIndex >= total) break;
+  }
+  return all;
+}
+
 export async function getAllBooks(session: Session, signal?: AbortSignal): Promise<BaseItem[]> {
   const pageSize = 500;
   const all: BaseItem[] = [];

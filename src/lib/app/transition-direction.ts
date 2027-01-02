@@ -1,4 +1,4 @@
-export type PageTransitionDirection = 'forward' | 'back';
+export type PageTransitionDirection = 'up' | 'forward' | 'back';
 
 function pathSegments(pathname: string): string[] {
   return pathname.split('/').filter(Boolean);
@@ -67,5 +67,5 @@ export function getPageTransitionDirection(
   const goingBack =
     to.length > 0 && to.length < from.length && to.every((_segment, index) => from[index] === to[index]);
   if (goingBack) return 'back';
-  return null;
+  return 'up';
 }

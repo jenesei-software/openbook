@@ -193,10 +193,10 @@ describe('page transition direction', () => {
     expect(getPageTransitionDirection('/book/epub-1', '/library')).toBe('back');
   });
 
-  it('does not animate top-level tab switches', () => {
-    expect(getPageTransitionDirection('/', '/library')).toBeNull();
-    expect(getPageTransitionDirection('/library', '/collections')).toBeNull();
-    expect(getPageTransitionDirection('/collections', '/downloads')).toBeNull();
+  it('uses the up transition for top-level tab switches', () => {
+    expect(getPageTransitionDirection('/', '/library')).toBe('up');
+    expect(getPageTransitionDirection('/library', '/collections')).toBe('up');
+    expect(getPageTransitionDirection('/collections', '/downloads')).toBe('up');
   });
 
   it('follows library folder tree depth for the grid animation', () => {

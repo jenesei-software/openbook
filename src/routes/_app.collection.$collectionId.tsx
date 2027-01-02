@@ -41,7 +41,7 @@ function CollectionPage() {
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
     const update = () =>

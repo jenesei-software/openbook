@@ -333,7 +333,7 @@ function LibraryPage() {
   // Responsive column count, derived from the container width.
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
     const update = () =>
@@ -412,7 +412,6 @@ function LibraryPage() {
       ...(sourceTab === 'local' ? { source: 'local' as const } : {}),
     };
     void navigate({ to: '/library', search });
-    window.scrollTo({ top: 0 });
   };
 
   const countForFolder = (folderId: string): number => {

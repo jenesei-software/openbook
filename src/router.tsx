@@ -51,6 +51,7 @@ export const router = createRouter({
   defaultPendingMinMs: 200,
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: NotFound,
+  scrollRestoration: true,
 });
 
 function NotFound() {

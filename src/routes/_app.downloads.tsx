@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookCover } from '../components/book-cover';
 import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
@@ -181,7 +181,7 @@ function DownloadsPage() {
     () => items.reduce((total, item) => (item.source === 'local' ? total + (item.size || 0) : total), 0),
     [items],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
     const update = () =>

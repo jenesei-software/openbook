@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CollectionCard } from '../components/collection-card';
 import { PageHeader } from '../components/page-header';
 import { RefreshButton } from '../components/refresh-button';
@@ -24,7 +24,7 @@ function CollectionsPage() {
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
     const update = () =>

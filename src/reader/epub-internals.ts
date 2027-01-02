@@ -11,6 +11,28 @@ export function registerEpubSanitizer(book: any, sanitize: (doc: Document) => vo
   }
 }
 
+/**
+ * epub.js leaves `loading.navigation` unresolved (and emits an unhandled rejection) when
+ * the navigation file is missing or malformed, which blocks `book.ready` forever.
+ * Resolve navigation with an empty fallback so the book can render and OpenBook can
+ * recover the table of contents directly from the EPUB archive.
+ */
+export function guardEpubNavigation(book: any): void {
+  if (!book || typeof book.loadNavigation !== 'function' || book.__obNavigationGuarded) return;
+  const original = book.loadNavigation.bind(book);
+  book.loadNavigation = async (packaging: any) => {
+    try {
+      return await original(packaging);
+    } catch {
+      if (!book.navigation) book.navigation = { toc: [] };
+      // rendition.located() reads pageList even when navigation failed to load.
+      if (!book.pageList) book.pageList = { pageFromCfi: () => -1 };
+      return book.navigation;
+    }
+  };
+  book.__obNavigationGuarded = true;
+}
+
 export function epubSpineSections(book: any): any[] {
   try {
     const sections = book?.spine?.spineItems;

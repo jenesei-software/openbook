@@ -5,6 +5,7 @@ import {
   epubSpineSections,
   findInEpubSection,
   forEachEpubContent,
+  guardEpubNavigation,
   loadEpubSection,
   registerEpubSanitizer,
   repaginateEpubViews,
@@ -12,6 +13,7 @@ import {
 } from './epub-internals';
 import { sanitizeEpubDocument } from './epub-sanitize';
 import { applyEpubContentStyles } from './epub-styles';
+import { extractEpubTocFallback } from './epub-toc';
 import type { ReaderViewHandle, ReaderViewProps, SearchHit, TocItem } from './types';
 
 const HIGHLIGHT_DEFAULT = '#f2b705';
@@ -42,6 +44,17 @@ function findTocForHref(toc: TocItem[], href: string | undefined | null): TocIte
     if (!partial && (target.endsWith(`/${itemHref}`) || itemHref.endsWith(`/${target}`))) partial = item;
   }
   return partial;
+}
+
+/**
+ * epub.js never settles `loaded.navigation` when the navigation file is missing or
+ * malformed, which also blocks `book.ready` forever. Wait for the book normally, but if
+ * only navigation stalls, resolve it so rendering can start and the fallback TOC can load.
+ */
+function ensureEpubFallbacks(book: any): void {
+  if (!book.navigation) book.navigation = { toc: [] };
+  // rendition.located() reads pageList even when navigation failed to load.
+  if (!book.pageList) book.pageList = { pageFromCfi: () => -1 };
 }
 
 interface EpubViewProps extends ReaderViewProps {
@@ -169,18 +182,36 @@ export const EpubView = forwardRef<ReaderViewHandle, EpubViewProps>(function Epu
     const startLocation = currentCfiRef.current || initialLocation || null;
 
     const book = ePub(data.slice(0));
+    guardEpubNavigation(book);
     bookRef.current = book;
     let rendition: any = null;
 
     (async () => {
       try {
-        await book.ready;
+        try {
+          await book.ready;
+        } catch (error) {
+          // A broken navigation document can reject book.ready even though the book itself
+          // loaded; keep going when the spine is available and recover the TOC below.
+          if (epubSpineSections(book).length === 0) throw error;
+          ensureEpubFallbacks(book);
+        }
         if (disposed) return;
 
         registerEpubSanitizer(book, sanitizeEpubDocument);
 
-        const nav = await book.loaded.navigation;
-        tocRef.current = flattenToc(nav?.toc ?? []);
+        let toc: TocItem[] = [];
+        try {
+          const nav = await book.loaded.navigation;
+          toc = flattenToc(nav?.toc ?? []);
+        } catch {
+          toc = [];
+        }
+        if (toc.length === 0) {
+          toc = await extractEpubTocFallback(data);
+          if (disposed) return;
+        }
+        tocRef.current = toc;
         callbacksRef.current.onToc(tocRef.current);
 
         rendition = book.renderTo(container, {

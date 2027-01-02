@@ -50,7 +50,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: MessageKey, params?: Record<string, string | number>) => {
-      const dictionary = locale === 'en-US' ? messages['en-US'] : messages['ru-RU'];
+      const dictionary = messages[locale] ?? messages['ru-RU'];
       let text: string = dictionary[key] ?? messages['ru-RU'][key] ?? key;
       if (params) {
         for (const [name, value] of Object.entries(params)) {

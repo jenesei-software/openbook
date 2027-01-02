@@ -51,7 +51,7 @@ Screenshots use public-domain books from [Project Gutenberg](https://www.gutenbe
   - Auto-save stores already-fetched bytes for offline reading.
   - Original files can also be saved to the device via the File System Access API or a regular browser download.
 - **Sync and offline queue** — TanStack DB stores books, folders, progress, annotations, downloads, collections and the sync queue in IndexedDB. Offline mutations are queued and flushed when the network returns.
-- **PWA** — installable on mobile and desktop, service worker app-shell caching, light/dark themes, and Russian/English UI.
+- **PWA** - installable on mobile and desktop, service worker app-shell caching, light/dark themes, and 9 UI languages: English, Russian, Spanish, German, Italian, Portuguese, Polish, Simplified Chinese and Hindi.
 
 Supported formats: `epub`, `pdf`, `cbz`, `cbr`. The `fb2`, `mobi` and `azw3` formats are recognized but not rendered yet — OpenBook shows a clear unsupported-format message instead.
 
@@ -163,7 +163,7 @@ src/
     i18n/            # i18n provider, message keys, language detection
     jellyfin/        # Jellyfin API client and types
     __tests__/       # unit tests
-  locales/           # en-US.json / ru-RU.json
+  locales/           # en-US, ru-RU, es-ES, de-DE, it-IT, pt-BR, pl-PL, zh-Hans-CN, hi-IN
   styles.css
   main.tsx / router.tsx
 resources/           # PWA source assets: icon.svg and service worker template
@@ -179,7 +179,7 @@ Issues and pull requests are welcome. Before opening a PR, please run:
 corepack pnpm check
 ```
 
-Keep the existing code style (Biome, single quotes, 2-space indentation), add English comments, and update both `src/locales/en-US.json` and `src/locales/ru-RU.json` when changing UI copy.
+Keep the existing code style (Biome, single quotes, 2-space indentation), add English comments, and update `src/locales/en-US.json` together with all other locale files when changing UI copy.
 
 ## Acknowledgements
 

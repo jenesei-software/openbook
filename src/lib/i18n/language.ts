@@ -1,6 +1,6 @@
 import { type AppLocale, normalizeLocale } from './detect-locale';
 
-export type BookLanguage = 'ru-RU' | 'en-US' | (string & {});
+export type BookLanguage = AppLocale | (string & {});
 
 /**
  * Best-effort book language:
@@ -28,8 +28,14 @@ export function detectLanguage(item: {
 }
 
 export function languageLabel(code: string, locale: AppLocale): string {
-  const normalized = normalizeLocale(code);
-  if (normalized === 'ru-RU') return locale === 'ru-RU' ? 'Русский' : 'Russian';
-  if (normalized === 'en-US') return locale === 'ru-RU' ? 'Английский' : 'English';
-  return code.toUpperCase();
+  const normalized = normalizeLocale(code) ?? code;
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'language' }).of(normalized);
+    if (name && name !== normalized) {
+      return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+    }
+  } catch {
+    // Unknown language tags fall back to their raw code.
+  }
+  return normalized.toUpperCase();
 }

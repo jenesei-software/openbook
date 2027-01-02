@@ -37,6 +37,7 @@ import { useDownloadsList, useItems, useQueueList } from '../lib/data/queries';
 import { deviceStatusOf, formatDateTime } from '../lib/data/status';
 import { flushQueue } from '../lib/data/sync';
 import { useI18n } from '../lib/i18n/i18n';
+import { type AppLocale, LOCALES } from '../lib/i18n/locales';
 
 export const Route = createFileRoute('/_app/settings')({
   component: SettingsPage,
@@ -290,13 +291,10 @@ function SettingsPage() {
             />
           </Field>
           <Field label={t('settings.language')}>
-            <SegmentedControl
-              data={[
-                { value: 'ru-RU', label: t('settings.languageRu') },
-                { value: 'en-US', label: t('settings.languageEn') },
-              ]}
+            <Select
               value={locale}
-              onChange={(value: 'ru-RU' | 'en-US') => setLocale(value)}
+              onChange={(value: string | null) => value && setLocale(value as AppLocale)}
+              data={LOCALES.map((item) => ({ value: item.code, label: item.label }))}
             />
           </Field>
           <Field label={t('settings.themePreset')}>

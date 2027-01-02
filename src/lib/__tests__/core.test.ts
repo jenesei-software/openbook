@@ -217,19 +217,26 @@ describe('page transition direction', () => {
 describe('locale detection', () => {
   it('picks the first supported browser language and falls back to Russian', () => {
     expect(detectLocale(['en-US', 'ru-RU'])).toBe('en-US');
-    expect(detectLocale(['de-DE', 'ru-RU'])).toBe('ru-RU');
+    expect(detectLocale(['de-DE', 'ru-RU'])).toBe('de-DE');
     expect(detectLocale(['en_GB'])).toBe('en-US');
+    expect(detectLocale(['fr-FR', 'es-ES'])).toBe('es-ES');
     expect(detectLocale(['fr-FR'])).toBe('ru-RU');
     expect(detectLocale([])).toBe('ru-RU');
     expect(detectLocale(undefined)).toBe('ru-RU');
   });
 
-  it('normalizes legacy locale codes to full tags', () => {
+  it('normalizes legacy locale codes and region/script aliases', () => {
     expect(normalizeLocale('ru')).toBe('ru-RU');
     expect(normalizeLocale('en')).toBe('en-US');
     expect(normalizeLocale('ru-ru')).toBe('ru-RU');
     expect(normalizeLocale('en_GB')).toBe('en-US');
-    expect(normalizeLocale('de-DE')).toBeNull();
+    expect(normalizeLocale('de-DE')).toBe('de-DE');
+    expect(normalizeLocale('es-MX')).toBe('es-ES');
+    expect(normalizeLocale('pt-PT')).toBe('pt-BR');
+    expect(normalizeLocale('zh-CN')).toBe('zh-Hans-CN');
+    expect(normalizeLocale('zh-Hans')).toBe('zh-Hans-CN');
+    expect(normalizeLocale('hi')).toBe('hi-IN');
+    expect(normalizeLocale('nb-NO')).toBeNull();
   });
 });
 

@@ -8,13 +8,15 @@ import {
   Center,
   PasswordInput,
   SegmentedControl,
+  Select,
   Stack,
   Text,
   TextInput,
   Title,
 } from '../components/ui/core';
 import { useAuth } from '../lib/app/auth';
-import { type Locale, useI18n } from '../lib/i18n/i18n';
+import { useI18n } from '../lib/i18n/i18n';
+import { type AppLocale, LOCALES } from '../lib/i18n/locales';
 import { JellyfinError } from '../lib/jellyfin/client';
 
 export const Route = createFileRoute('/sign-in')({
@@ -214,14 +216,12 @@ function SignInPage() {
 
               <div className='flex items-center justify-between gap-2 border-t border-[var(--separator)] pt-3'>
                 <span className='text-xs text-[var(--muted)]'>{t('auth.language')}</span>
-                <SegmentedControl
-                  className='w-auto'
-                  data={[
-                    { value: 'ru-RU', label: 'Рус' },
-                    { value: 'en-US', label: 'Eng' },
-                  ]}
+                <Select
+                  className='w-[190px]'
+                  aria-label={t('auth.language')}
                   value={locale}
-                  onChange={(next: Locale) => setLocale(next)}
+                  onChange={(next: string | null) => next && setLocale(next as AppLocale)}
+                  data={LOCALES.map((item) => ({ value: item.code, label: item.label }))}
                 />
               </div>
             </Stack>

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react';
 import { AnnotationItem } from '../components/annotation-item';
 import { BookCover } from '../components/book-cover';
+import { MobileTopBar } from '../components/mobile-top-bar';
 import { BookDetailSkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
 import { Button, Card, Loader, Progress } from '../components/ui/core';
@@ -131,10 +132,13 @@ function BookPage() {
     }
     return (
       <div className='flex flex-col gap-4'>
-        <Button variant='light' onClick={goBack}>
-          <ArrowLeft size={16} />
-          {t('common.back')}
-        </Button>
+        <MobileTopBar back={{ label: t('common.back'), onClick: goBack }} />
+        <div className='hidden sm:block'>
+          <Button variant='light' onClick={goBack}>
+            <ArrowLeft size={16} />
+            {t('common.back')}
+          </Button>
+        </div>
         <StateView
           icon={<BookOpen size={26} />}
           title={t('errors.notFound')}
@@ -297,7 +301,8 @@ function BookPage() {
 
   return (
     <div className='-mx-4 flex flex-col gap-5 sm:mx-0'>
-      <div className='px-4 sm:px-0'>
+      <MobileTopBar back={{ label: t('common.back'), onClick: goBack }} fullBleed={false} />
+      <div className='hidden sm:block'>
         <Button variant='light' onClick={goBack}>
           <ArrowLeft size={16} />
           {t('common.back')}

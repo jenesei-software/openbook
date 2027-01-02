@@ -8,7 +8,7 @@ import { RefreshButton } from '../components/refresh-button';
 import { HomePageSkeleton, HomeSkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
 import { Button } from '../components/ui/core';
-import { BookOpen, ChevronRight, WifiOff } from '../components/ui/icon/index';
+import { BookOpen, ChevronRight, RefreshCw, WifiOff } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import type { ItemRow, ProgressRow } from '../lib/data/db';
 import { useDownloadsMap, useItems, useProgressMap, useVisibleCollections } from '../lib/data/queries';
@@ -78,6 +78,17 @@ function HomePage() {
   const progressMap = useProgressMap();
   const downloadsMap = useDownloadsMap();
   const visibleCollections = useVisibleCollections();
+  const mobileActions = !localMode
+    ? [
+        {
+          id: 'refresh',
+          label: t('library.refresh'),
+          icon: <RefreshCw size={20} />,
+          onClick: () => void refreshLibrary(),
+          loading: syncing,
+        },
+      ]
+    : undefined;
 
   const sections = useMemo(() => {
     const lastActivity = (item: ItemRow): number => {
@@ -117,6 +128,7 @@ function HomePage() {
               <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
             ) : undefined
           }
+          mobileActions={mobileActions}
         />
         {localMode ? (
           <StateView icon={<BookOpen size={26} />} title={t('library.emptyLocal')} />
@@ -153,6 +165,7 @@ function HomePage() {
             <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
           ) : undefined
         }
+        mobileActions={mobileActions}
       />
 
       <ShelfSection

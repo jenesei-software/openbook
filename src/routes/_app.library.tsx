@@ -9,7 +9,7 @@ import { RefreshButton } from '../components/refresh-button';
 import { BookGridSkeleton, LibrarySkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
 import { Button, cn, SegmentedControl, Select, TextInput } from '../components/ui/core';
-import { ChevronRight, Folder, Search, Upload, X } from '../components/ui/icon/index';
+import { ChevronRight, Folder, RefreshCw, Search, Upload, X } from '../components/ui/icon/index';
 import { UploadBooksModal } from '../components/upload-books-modal';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
@@ -123,6 +123,25 @@ function LibraryPage() {
   const [sort, setSort] = useState<SortId>(sortParam ?? 'title');
   const [group, setGroup] = useState<GroupId>('none');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const mobileActions = [
+    {
+      id: 'upload',
+      label: t('upload.button'),
+      icon: <Upload size={20} />,
+      onClick: () => setUploadOpen(true),
+    },
+    ...(!localMode
+      ? [
+          {
+            id: 'refresh',
+            label: t('library.refresh'),
+            icon: <RefreshCw size={20} />,
+            onClick: () => void refreshLibrary(),
+            loading: syncing,
+          },
+        ]
+      : []),
+  ];
 
   useEffect(() => {
     if (filterParam) setFilter(filterParam);
@@ -441,6 +460,7 @@ function LibraryPage() {
             )}
           </>
         }
+        mobileActions={mobileActions}
       />
 
       {hasLocal && (

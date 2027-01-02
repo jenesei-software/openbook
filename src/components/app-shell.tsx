@@ -259,7 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main className='ui-shell-main'>
-        <div className='mx-auto w-full max-w-[1400px] px-4 pb-4 pt-4 sm:pt-6'>{children}</div>
+        <div className='mx-auto w-full max-w-[1400px] px-4 pb-4 sm:pt-6'>{children}</div>
       </main>
 
       <div className='pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:hidden'>

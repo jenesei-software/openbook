@@ -1,13 +1,22 @@
 import type { ReactNode } from 'react';
+import { MobileTopBar, type MobileTopBarAction } from './mobile-top-bar';
+import { useMediaQuery } from './ui/hooks';
 
 interface PageHeaderProps {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
   leading?: ReactNode;
+  mobileActions?: MobileTopBarAction[];
 }
 
-export function PageHeader({ title, description, actions, leading }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, leading, mobileActions }: PageHeaderProps) {
+  const isMobile = useMediaQuery('(max-width: 639px)');
+
+  if (isMobile) {
+    return <MobileTopBar title={title} subtitle={description} actions={mobileActions} />;
+  }
+
   return (
     <div className='flex items-start justify-between gap-3'>
       <div className='flex min-w-0 flex-1 items-start gap-2'>

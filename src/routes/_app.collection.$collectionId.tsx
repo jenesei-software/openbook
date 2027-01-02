@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookCard } from '../components/book-card';
+import { MobileTopBar } from '../components/mobile-top-bar';
 import { StateView } from '../components/state-view';
 import { Button, Loader } from '../components/ui/core';
 import { ArrowLeft, LayoutGrid } from '../components/ui/icon/index';
@@ -98,38 +99,39 @@ function CollectionPage() {
   };
 
   if (!collection) {
-    if (syncing || !initialized) {
-      return (
-        <div className='flex min-h-[50vh] items-center justify-center'>
-          <Loader size='lg' />
-        </div>
-      );
-    }
     return (
       <div className='flex flex-col gap-4'>
-        <div>
+        <MobileTopBar back={{ label: t('common.back'), onClick: goBack }} />
+        <div className='hidden sm:block'>
           <Button variant='light' onClick={goBack}>
             <ArrowLeft size={16} />
             {t('common.back')}
           </Button>
         </div>
-        <StateView
-          icon={<LayoutGrid size={26} />}
-          title={t('errors.notFound')}
-          description={t('errors.notFoundHint')}
-          actions={
-            <Button variant='default' onClick={() => void refreshLibrary()}>
-              {t('library.refresh')}
-            </Button>
-          }
-        />
+        {syncing || !initialized ? (
+          <div className='flex min-h-[50vh] items-center justify-center'>
+            <Loader size='lg' />
+          </div>
+        ) : (
+          <StateView
+            icon={<LayoutGrid size={26} />}
+            title={t('errors.notFound')}
+            description={t('errors.notFoundHint')}
+            actions={
+              <Button variant='default' onClick={() => void refreshLibrary()}>
+                {t('library.refresh')}
+              </Button>
+            }
+          />
+        )}
       </div>
     );
   }
 
   return (
     <div className='flex flex-col gap-5'>
-      <div>
+      <MobileTopBar back={{ label: t('common.back'), onClick: goBack }} />
+      <div className='hidden sm:block'>
         <Button variant='light' onClick={goBack}>
           <ArrowLeft size={16} />
           {t('common.back')}

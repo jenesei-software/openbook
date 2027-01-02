@@ -124,6 +124,18 @@ function DownloadsPage() {
     }
   };
 
+  const mobileActions = !localMode
+    ? [
+        {
+          id: 'refresh',
+          label: t('downloads.syncNow'),
+          icon: <RefreshCw size={20} />,
+          onClick: () => void syncNow(),
+          loading: syncing || syncingNow,
+        },
+      ]
+    : undefined;
+
   const confirmRemove = (row: DownloadRow) => {
     modals.openConfirmModal({
       title: t('book.removeConfirmTitle'),
@@ -261,6 +273,7 @@ function DownloadsPage() {
             />
           ) : undefined
         }
+        mobileActions={mobileActions}
       />
 
       {localMode ? (

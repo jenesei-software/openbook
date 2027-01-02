@@ -6,7 +6,7 @@ import { RefreshButton } from '../components/refresh-button';
 import { BookGridSkeleton } from '../components/skeleton';
 import { StateView } from '../components/state-view';
 import { Button } from '../components/ui/core';
-import { LayoutGrid } from '../components/ui/icon/index';
+import { LayoutGrid, RefreshCw } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
 import { useVisibleCollections } from '../lib/data/queries';
@@ -52,6 +52,17 @@ function CollectionsPage() {
   }, [visibleCollections, columns]);
 
   const loading = (syncing || !initialized) && visibleCollections.length === 0;
+  const mobileActions = !localMode
+    ? [
+        {
+          id: 'refresh',
+          label: t('library.refresh'),
+          icon: <RefreshCw size={20} />,
+          onClick: () => void refreshLibrary(),
+          loading: syncing,
+        },
+      ]
+    : undefined;
 
   return (
     <div className='flex flex-col gap-5'>
@@ -69,6 +80,7 @@ function CollectionsPage() {
             <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
           ) : undefined
         }
+        mobileActions={mobileActions}
       />
 
       <div ref={wrapperRef} className='w-full'>

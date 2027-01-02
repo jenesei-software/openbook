@@ -36,7 +36,7 @@ export function BookGridSkeleton({ columns, rows = 2 }: { columns?: number; rows
 
 export function PageHeaderSkeleton({ withDescription = false }: { withDescription?: boolean }) {
   return (
-    <div className='flex items-start justify-between gap-3'>
+    <div className='ob-mobile-safe-top flex items-start justify-between gap-3'>
       <div className='min-w-0 flex-1'>
         <Skeleton className='h-8 w-36 sm:h-9 sm:w-44' />
         {withDescription && (
@@ -99,7 +99,7 @@ export function HomeSkeleton() {
 
 export function BookDetailSkeleton() {
   return (
-    <div className='-mx-4 flex flex-col gap-5 sm:mx-0' role='status' aria-label='Loading'>
+    <div className='ob-mobile-safe-top -mx-4 flex flex-col gap-5 sm:mx-0' role='status' aria-label='Loading'>
       <Skeleton className='mx-4 h-8 w-32 rounded-full sm:mx-0' />
       <div className='rounded-[calc(var(--radius)*1.5)] border border-[var(--border)] bg-[var(--surface)] p-5 max-sm:!rounded-none max-sm:!border-0'>
         <div className='flex flex-col gap-5 sm:flex-row sm:items-start'>

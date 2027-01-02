@@ -181,7 +181,7 @@ html[data-preset="tinted"][data-theme="dark"] {
 @layer components {
   .ui-shell-main {
     padding-left: 0;
-    padding-top: env(safe-area-inset-top);
+    padding-top: 0;
     padding-bottom: calc(122px + env(safe-area-inset-bottom));
     overflow-x: clip;
   }
@@ -197,6 +197,26 @@ html[data-preset="tinted"][data-theme="dark"] {
 
 .ob-sidebar {
   width: var(--ob-sidebar-width, 250px);
+}
+
+/* Mobile sticky header: liquidglass Toolbar with theme-matched ink and a soft frosted band. */
+.ob-mobile-topbar {
+  --lg-foreground: var(--foreground);
+  --lg-muted: var(--muted);
+}
+
+.ob-mobile-topbar[data-scrolled]::before {
+  background: color-mix(in oklab, var(--background) 72%, transparent);
+}
+
+.ob-mobile-safe-top {
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+}
+
+@media (min-width: 640px) {
+  .ob-mobile-safe-top {
+    padding-top: 0;
+  }
 }
 
 @keyframes ob-page-up {

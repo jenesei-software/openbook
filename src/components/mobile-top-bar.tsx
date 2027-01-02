@@ -24,7 +24,7 @@ interface MobileTopBarProps {
   fullBleed?: boolean;
 }
 
-/** Sticky iOS-style top bar for mobile pages, using liquidglass Toolbar (soft edge) and glass buttons. */
+/** Sticky iOS-style top bar for mobile pages, using liquidglass buttons and a soft toolbar edge below the status bar. */
 export function MobileTopBar({ title, subtitle, actions, back, fullBleed = true }: MobileTopBarProps) {
   const isMobile = useMediaQuery('(max-width: 639px)');
   if (!isMobile) return null;

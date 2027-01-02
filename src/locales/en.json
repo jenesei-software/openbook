@@ -58,7 +58,7 @@
   "home.finished": "Finished",
   "home.emptyContinue": "Start reading a book and it will show up here.",
   "home.emptyRecent": "Sync your library to see recent books.",
-  "home.emptyFavorites": "Books you favorite in Jellyfin appear here.",
+  "home.emptyFavorites": "Books you favorite appear here.",
   "home.emptyFinished": "Books you finish appear here.",
   "home.greeting": "Your shelf",
   "home.seeAll": "See all",

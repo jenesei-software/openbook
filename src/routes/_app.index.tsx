@@ -101,7 +101,9 @@ function HomePage() {
       .filter((item) => isFinished(readPercent(progressMap.get(item.id), item)))
       .sort((a, b) => lastActivity(b) - lastActivity(a));
     const recent = [...jellyfinItems].sort((a, b) => (b.dateCreated || '').localeCompare(a.dateCreated || ''));
-    const favorites = jellyfinItems.filter((item) => item.isFavorite);
+    const localFavorites = localItems.filter((item) => item.isFavorite);
+    const jellyfinFavorites = jellyfinItems.filter((item) => item.isFavorite);
+    const favorites = [...localFavorites, ...jellyfinFavorites];
     return { local, reading, recentlyRead, recent, favorites };
   }, [items, progressMap]);
 
@@ -151,6 +153,15 @@ function HomePage() {
             <RefreshButton loading={syncing} onClick={() => void refreshLibrary()} label={t('library.refresh')} />
           ) : undefined
         }
+      />
+
+      <ShelfSection
+        title={t('home.favorites')}
+        items={sections.favorites.slice(0, 12)}
+        total={sections.favorites.length}
+        search={{ filter: 'favorites' }}
+        progressMap={progressMap}
+        downloadsMap={downloadsMap}
       />
 
       {sections.local.length > 0 && (
@@ -218,14 +229,6 @@ function HomePage() {
             items={sections.recent.slice(0, 12)}
             total={sections.recent.length}
             search={{ sort: 'added', view: 'flat' }}
-            progressMap={progressMap}
-            downloadsMap={downloadsMap}
-          />
-          <ShelfSection
-            title={t('home.favorites')}
-            items={sections.favorites.slice(0, 12)}
-            total={sections.favorites.length}
-            search={{ filter: 'favorites' }}
             progressMap={progressMap}
             downloadsMap={downloadsMap}
           />

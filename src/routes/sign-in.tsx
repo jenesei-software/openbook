@@ -1,5 +1,6 @@
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { AppLogo } from '../components/app-logo';
 import {
   Alert,
   Button,
@@ -12,7 +13,6 @@ import {
   TextInput,
   Title,
 } from '../components/ui/core';
-import { BookOpen } from '../components/ui/icon/index';
 import { useAuth } from '../lib/app/auth';
 import { useI18n } from '../lib/i18n/i18n';
 import { JellyfinError } from '../lib/jellyfin/client';
@@ -121,9 +121,7 @@ function SignInPage() {
       <div className='w-full max-w-[420px]'>
         <Stack gap='lg'>
           <Stack gap={6} align='center'>
-            <span className='flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]'>
-              <BookOpen size={28} />
-            </span>
+            <AppLogo size={56} />
             <Stack gap={2} align='center'>
               <Title order={1}>{t('auth.title')}</Title>
               <Text c='dimmed' ta='center'>

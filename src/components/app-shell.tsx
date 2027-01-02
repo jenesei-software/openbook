@@ -6,9 +6,9 @@ import { useSettingsStore } from '../lib/app/settings';
 import { useQueueList, useVisibleCollections } from '../lib/data/queries';
 import { useI18n } from '../lib/i18n/i18n';
 import type { MessageKey } from '../lib/i18n/messages';
+import { AppLogo } from './app-logo';
 import { ActionIcon, cn } from './ui/core';
 import {
-  BookOpen,
   Download,
   Home,
   LayoutGrid,
@@ -197,9 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
       <aside className='ob-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[var(--separator)] bg-[var(--background-secondary)] p-3 sm:flex'>
         <Link to='/' className='flex items-center gap-2 rounded-xl px-2 py-2'>
-          <span className='flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]'>
-            <BookOpen size={20} />
-          </span>
+          <AppLogo size={36} />
           <span className='text-lg font-bold tracking-tight'>OpenBook</span>
         </Link>
 

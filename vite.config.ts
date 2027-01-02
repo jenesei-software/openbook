@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginUpdateIcons } from '@jenesei-software/jenesei-plugin-vite';
@@ -18,19 +18,48 @@ const appleTouchSize = 180;
 const iconSizes = [57, 64, 72, 76, 114, 120, 144, 152, 180, 192, 256, 384, 512];
 const faviconSizes = [16, 32, 48];
 
-/** Copies the SVG icon into the generated icons directory so /assets/icons/icon.svg always exists. */
+/** Copies the SVG icon into the generated icons directory and writes a versioned manifest. */
 function pwaAssetsPlugin(): Plugin {
-  const copyIcon = () => {
+  const manifestFile = path.join(publicDirectory, 'manifest.webmanifest');
+  const iconQuery = `?v=${appVersion}`;
+  const writeAssets = () => {
     mkdirSync(iconsDirectory, { recursive: true });
     copyFileSync(iconSourceFile, path.join(iconsDirectory, 'icon.svg'));
+    // Version icon URLs so browsers and the service worker do not keep serving a cached
+    // icon after the source SVG changes.
+    const manifest = {
+      name: 'OpenBook',
+      short_name: 'OpenBook',
+      description: 'Local-first reader for your Jellyfin books and comics',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      background_color: '#F7F3EC',
+      theme_color: '#6D4AC4',
+      icons: iconSizes
+        .filter((size) => size !== appleTouchSize)
+        .map((size) => ({
+          src: `./assets/icons/icon-${size}x${size}.png${iconQuery}`,
+          sizes: `${size}x${size}`,
+          type: 'image/png',
+          purpose: size >= 192 ? 'any maskable' : 'any',
+        })),
+    };
+    writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   };
   return {
     name: 'openbook-pwa-assets',
     buildStart() {
-      copyIcon();
+      writeAssets();
     },
     configureServer() {
-      copyIcon();
+      writeAssets();
+    },
+    transformIndexHtml(html) {
+      return html.replace(
+        /(href=["'](?:[^"']*\/)?(?:favicon\.ico|assets\/icons\/icon\.svg|assets\/icons\/icon-180x180\.png))(?:\?[^"']*)?(["'])/g,
+        `$1${iconQuery}$2`,
+      );
     },
   };
 }
@@ -48,10 +77,10 @@ function pwaServiceWorkerPlugin(): Plugin {
         './',
         ...bundleFiles.map((fileName) => `./${fileName}`),
         './manifest.webmanifest',
-        './favicon.ico',
-        './assets/icons/icon.svg',
-        './assets/icons/icon-192x192.png',
-        './assets/icons/icon-512x512.png',
+        `./favicon.ico?v=${appVersion}`,
+        `./assets/icons/icon.svg?v=${appVersion}`,
+        `./assets/icons/icon-192x192.png?v=${appVersion}`,
+        `./assets/icons/icon-512x512.png?v=${appVersion}`,
       ];
       const source = readFileSync(swTemplateFile, 'utf8')
         .replaceAll('__CACHE_VERSION__', appVersion)
@@ -111,20 +140,7 @@ export default defineConfig({
         },
       ],
       sizesFavicon: faviconSizes,
-      manifest: {
-        path: path.join(publicDirectory, 'manifest.webmanifest'),
-        name: 'OpenBook',
-        shortName: 'OpenBook',
-        description: 'Local-first reader for your Jellyfin books and comics',
-        startUrl: './',
-        scope: './',
-        display: 'standalone',
-        backgroundColor: '#F7F3EC',
-        themeColor: '#6D4AC4',
-        iconsPath: './assets/icons',
-        maskableFromSize: 192,
-        faviconInManifest: false,
-      },
+      // The manifest is written by pwaAssetsPlugin so icon URLs can include a version query.
     }),
     pwaServiceWorkerPlugin(),
     spaFallbackPlugin(),

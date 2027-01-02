@@ -539,10 +539,11 @@ function ReadPage() {
     if (format === 'epub') {
       if (loc.chapter && loc.page && loc.pageCount) return `${loc.chapter} · ${loc.page} / ${loc.pageCount}`;
       if (loc.chapter) return loc.chapter;
-      return t('reader.percent', { percent: Math.round(loc.percent * 100) });
+      if (loc.page && loc.pageCount) return `${loc.page} / ${loc.pageCount}`;
+      return '';
     }
     if (loc.page && loc.pageCount) return t('reader.pageOf', { page: loc.page, total: loc.pageCount });
-    return t('reader.percent', { percent: Math.round(loc.percent * 100) });
+    return '';
   })();
 
   return (

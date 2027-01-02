@@ -205,10 +205,6 @@ html[data-preset="tinted"][data-theme="dark"] {
   --lg-muted: var(--muted);
 }
 
-.ob-mobile-topbar[data-scrolled]::before {
-  background: color-mix(in oklab, var(--background) 72%, transparent);
-}
-
 .ob-mobile-safe-top {
   padding-top: calc(env(safe-area-inset-top) + 8px);
 }

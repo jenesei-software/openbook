@@ -1,6 +1,6 @@
 {
   "name": "openbook",
-  "version": "1.0.94",
+  "version": "1.0.95",
   "private": true,
   "description": "Local-first PWA reader for books, comics and PDFs from your Jellyfin library.",
   "license": "MIT",

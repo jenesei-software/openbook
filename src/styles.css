@@ -199,9 +199,8 @@ html[data-preset="tinted"][data-theme="dark"] {
   width: var(--ob-sidebar-width, 250px);
 }
 
-/* Mobile sticky header: liquidglass Toolbar with theme-matched ink and a soft frosted band.
-   Keep the frosted band below the status-bar safe area so only WebKit's native scroll edge
-   effect applies at the very top edge (no double blur over there). */
+/* Mobile sticky header: theme-matched ink. On iOS the toolbar edge is disabled so only
+   WebKit's native scroll-edge effect applies; other browsers keep the soft liquidglass band. */
 .ob-mobile-topbar {
   --lg-foreground: var(--foreground);
   --lg-muted: var(--muted);

@@ -46,6 +46,7 @@ import { useBookCacheState } from '../lib/data/use-book-cache';
 import { useI18n } from '../lib/i18n/i18n';
 import { detectLanguage, languageLabel } from '../lib/i18n/language';
 import { extensionFor } from '../lib/jellyfin/types';
+import { isReflowableFormat } from '../reader/types';
 
 export const Route = createFileRoute('/_app/book/$bookId')({
   component: BookPage,
@@ -288,7 +289,7 @@ function BookPage() {
     <AnnotationItem
       key={row.id}
       row={row}
-      showPage={item.format !== 'epub'}
+      showPage={!isReflowableFormat(item.format)}
       onOpen={() =>
         void navigate({
           to: '/read/$bookId',
@@ -345,7 +346,7 @@ function BookPage() {
               >
                 {formatLabel}
               </span>
-              {item.format !== 'epub' && progress?.pageCount ? (
+              {!isReflowableFormat(item.format) && progress?.pageCount ? (
                 <span className='inline-flex items-center whitespace-nowrap rounded-full bg-[var(--default)] px-2.5 py-1 text-[var(--muted)]'>
                   {t('book.pagesCount', { count: progress.pageCount })}
                 </span>
@@ -440,7 +441,7 @@ function BookPage() {
                 />
                 <span className='text-xs text-[var(--muted)]'>
                   {t('book.percentRead', { percent: Math.round(percent * 100) })}
-                  {item.format !== 'epub' && progress?.page && progress?.pageCount
+                  {!isReflowableFormat(item.format) && progress?.page && progress?.pageCount
                     ? ` · ${t('book.pageOf', { page: progress.page, total: progress.pageCount })}`
                     : ''}
                   {progress?.chapter ? ` · ${progress.chapter}` : ''}

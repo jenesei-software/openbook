@@ -40,7 +40,7 @@ Screenshots use public-domain books from [Project Gutenberg](https://www.gutenbe
 
 - **Jellyfin integration** — password and Quick Connect sign-in, books library, covers, favorites, read state, reading progress and annotation sync, plus Jellyfin Collections (BoxSet).
 - **Local library** — upload EPUB, PDF, CBZ and CBR files without a server, organize them into folders, and extract covers and metadata automatically. Local books remain available after signing in to Jellyfin.
-- **Reader** - custom reading UI built on HeroUI for EPUB (`epub.js`), PDF (`pdf.js`), CBZ (`fflate`) and CBR (`node-unrar-js` WASM).
+- **Reader** - custom reading UI built on HeroUI for EPUB (`epub.js`), FB2/MOBI/AZW3 (`foliate-js`), PDF (`pdf.js`), CBZ (`fflate`) and CBR (`node-unrar-js` WASM).
   - Themes: Original, Paper, Sepia, Bold, Quiet, Night.
   - Typography: font, text size, line height, margins, justification and paged/scrolled flow.
   - Layout: page/width fit, zoom, comic spreads and RTL.
@@ -53,13 +53,13 @@ Screenshots use public-domain books from [Project Gutenberg](https://www.gutenbe
 - **Sync and offline queue** — TanStack DB stores books, folders, progress, annotations, downloads, collections and the sync queue in IndexedDB. Offline mutations are queued and flushed when the network returns.
 - **PWA** - installable on mobile and desktop, service worker app-shell caching, light/dark themes, and 9 UI languages: English, Russian, Spanish, German, Italian, Portuguese, Polish, Simplified Chinese and Hindi.
 
-Supported formats: `epub`, `pdf`, `cbz`, `cbr`. The `fb2`, `mobi` and `azw3` formats are recognized but not rendered yet — OpenBook shows a clear unsupported-format message instead.
+Supported formats: `epub`, `fb2`, `mobi`, `azw3`, `pdf`, `cbz`, `cbr`.
 
 ## Tech stack
 
 - React 19, Vite 8, TanStack Router (file-based), TanStack Query, TanStack DB (`@tanstack/react-db`), TanStack Virtual
 - HeroUI v3, Tailwind CSS v4, `@onlymoein/liquidglass`, `lucide-react` via a shared icon registry
-- `epub.js`, `pdf.js`, `fflate`, `node-unrar-js`
+- `epub.js`, `foliate-js`, `pdf.js`, `fflate`, `node-unrar-js`
 - Zod, Biome, Vitest, TypeScript 7
 
 ## Quick start
@@ -183,7 +183,7 @@ Keep the existing code style (Biome, single quotes, 2-space indentation), add En
 
 ## Acknowledgements
 
-OpenBook is built on the excellent open-source work of React, Vite, TanStack, HeroUI, Tailwind CSS, `@onlymoein/liquidglass`, `epub.js`, `pdf.js`, `fflate`, `node-unrar-js` and `lucide-react`.
+OpenBook is built on the excellent open-source work of React, Vite, TanStack, HeroUI, Tailwind CSS, `@onlymoein/liquidglass`, `epub.js`, `foliate-js`, `pdf.js`, `fflate`, `node-unrar-js` and `lucide-react`.
 
 ## License
 

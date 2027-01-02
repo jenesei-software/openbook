@@ -1,6 +1,6 @@
 import type { ReaderSettings, ReaderThemeColors } from '../lib/app/settings';
 
-function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
+function styleCss(settings: ReaderSettings, theme: ReaderThemeColors, withMargins = true): string {
   const font =
     settings.font === 'publisher'
       ? null
@@ -26,8 +26,7 @@ function styleCss(settings: ReaderSettings, theme: ReaderThemeColors): string {
       font-size: 1rem !important;
       line-height: ${settings.lineHeight} !important;
       text-align: start !important;
-      padding-left: ${settings.margin}px !important;
-      padding-right: ${settings.margin}px !important;
+      ${withMargins ? `padding-left: ${settings.margin}px !important;\n      padding-right: ${settings.margin}px !important;` : ''}
       ${settings.flow === 'scrolled' ? 'max-width: 760px !important; margin-left: auto !important; margin-right: auto !important;' : ''}
       ${theme.bold ? 'font-weight: 600 !important;' : ''}
       box-sizing: border-box;
@@ -103,6 +102,23 @@ function installMarginOverride(contents: any, margin: number): void {
       applyBodyMargin(contents, contents.__obMargin ?? margin);
       return result;
     };
+  }
+}
+
+/** Applies reader typography/theme CSS to a Foliate-rendered document. */
+export function applyFoliateContentStyles(doc: Document, settings: ReaderSettings, theme: ReaderThemeColors): void {
+  try {
+    if (!doc?.head) return;
+    markPublisherAlignment({ document: doc, window: doc.defaultView ?? undefined });
+    let style = doc.getElementById('openbook-reader-style') as HTMLStyleElement | null;
+    if (!style) {
+      style = doc.createElement('style');
+      style.id = 'openbook-reader-style';
+      doc.head.appendChild(style);
+    }
+    style.textContent = styleCss(settings, theme, false);
+  } catch {
+    // The content document can be detached mid-navigation.
   }
 }
 

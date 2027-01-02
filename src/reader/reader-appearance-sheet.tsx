@@ -4,6 +4,7 @@ import { Minus, Plus } from '../components/ui/icon/index';
 import { READER_THEMES, type ReaderFontId, type ReaderSettings, type ReaderThemeId } from '../lib/app/settings';
 import { useI18n } from '../lib/i18n/i18n';
 import { ReaderSheet } from './reader-sheet';
+import { isReflowableFormat } from './types';
 
 interface ReaderAppearanceSheetProps {
   open: boolean;
@@ -68,7 +69,7 @@ export function ReaderAppearanceSheet({
           </div>
         </div>
 
-        {format === 'epub' && (
+        {isReflowableFormat(format) && (
           <>
             <div>
               <div className='mb-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]'>

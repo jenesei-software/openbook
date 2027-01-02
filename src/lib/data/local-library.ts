@@ -12,6 +12,9 @@ const FORMAT_BY_EXTENSION: Record<string, BookFormat> = {
   pdf: 'pdf',
   cbz: 'cbz',
   cbr: 'cbr',
+  fb2: 'fb2',
+  mobi: 'mobi',
+  azw3: 'azw3',
 };
 
 export const LOCAL_BOOK_EXTENSIONS = Object.keys(FORMAT_BY_EXTENSION);
@@ -257,6 +260,64 @@ async function archiveKindOfFile(file: File): Promise<'zip' | 'rar' | 'unknown'>
   return 'unknown';
 }
 
+function localizedText(value: unknown): string | undefined {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (value && typeof value === 'object') {
+    for (const entry of Object.values(value as Record<string, unknown>)) {
+      if (typeof entry === 'string' && entry.trim()) return entry.trim();
+    }
+  }
+  return undefined;
+}
+
+function extractAuthors(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : value ? [value] : [];
+  return list
+    .map((entry) => {
+      if (typeof entry === 'string') return entry.trim();
+      if (entry && typeof entry === 'object') return localizedText((entry as { name?: unknown }).name);
+      return undefined;
+    })
+    .filter((name): name is string => Boolean(name));
+}
+
+async function inspectFoliateBook(file: File, format: BookFormat): Promise<LocalImportInfo> {
+  let book: any = null;
+  try {
+    if (format === 'fb2') {
+      const { makeFB2 } = await import('foliate-js/fb2.js');
+      book = await makeFB2(file);
+    } else {
+      const [{ MOBI }, { unzlibSync }] = await Promise.all([import('foliate-js/mobi.js'), import('fflate')]);
+      book = await new MOBI({ unzlib: unzlibSync }).open(file);
+    }
+    const meta = book?.metadata ?? {};
+    const title = localizedText(meta.title);
+    const authors = extractAuthors(meta.author);
+    const language = localizedText(meta.language) ?? null;
+    const description = localizedText(meta.description);
+    const published = localizedText(meta.published);
+    const yearMatch = published?.match(/\b(1[5-9]\d{2}|20\d{2})\b/);
+    const year = yearMatch ? Number(yearMatch[1]) : null;
+    let cover: Blob | undefined;
+    try {
+      const raw = await book?.getCover?.();
+      if (raw && typeof raw.size === 'number' && raw.size > 0) {
+        cover = raw instanceof Blob && raw.type ? raw : new Blob([raw], { type: raw.type || 'image/jpeg' });
+      }
+    } catch {
+      // Cover is optional.
+    }
+    return { title, authors, language, overview: description, year, cover };
+  } finally {
+    try {
+      book?.destroy?.();
+    } catch {
+      // Ignore parser teardown errors.
+    }
+  }
+}
+
 async function inspectLocalBook(file: File, format: BookFormat): Promise<LocalImportInfo> {
   try {
     if (format === 'epub') return await inspectEpub(file);
@@ -265,6 +326,9 @@ async function inspectLocalBook(file: File, format: BookFormat): Promise<LocalIm
       const kind = await archiveKindOfFile(file);
       if (kind === 'zip' || (kind === 'unknown' && format === 'cbz')) return await inspectCbz(file);
       return await inspectCbr(file);
+    }
+    if (format === 'fb2' || format === 'mobi' || format === 'azw3') {
+      return await inspectFoliateBook(file, format);
     }
   } catch {
     // Metadata and cover extraction are best-effort.

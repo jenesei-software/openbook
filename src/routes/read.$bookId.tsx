@@ -12,6 +12,7 @@ import { removeAnnotation, saveProgressLocal, upsertAnnotation } from '../lib/da
 import { useI18n } from '../lib/i18n/i18n';
 import { ComicView } from '../reader/comic-view';
 import { EpubView } from '../reader/epub-view';
+import { FoliateView } from '../reader/foliate-view';
 import { NoteDraftSheet } from '../reader/note-draft-sheet';
 import { PdfView } from '../reader/pdf-view';
 import { ReaderAnnotationsSheet } from '../reader/reader-annotations-sheet';
@@ -23,6 +24,7 @@ import { ReaderSelectionToolbar } from '../reader/reader-selection-toolbar';
 import { ReaderTocSheet } from '../reader/reader-toc-sheet';
 import { ReaderTopBar } from '../reader/reader-top-bar';
 import type { ReaderLocation, ReaderSelection, ReaderViewHandle, SearchHit, TocItem } from '../reader/types';
+import { isReflowableFormat } from '../reader/types';
 
 export const Route = createFileRoute('/read/$bookId')({
   validateSearch: (search: Record<string, unknown>): { loc?: string } => ({
@@ -36,7 +38,7 @@ function noteColor(kind: AnnotationRow['kind']): string {
 }
 
 function isSupportedFormat(format: string): boolean {
-  return format === 'epub' || format === 'pdf' || format === 'cbz' || format === 'cbr';
+  return format === 'epub' || format === 'pdf' || format === 'cbz' || format === 'cbr' || isReflowableFormat(format);
 }
 
 function ReadPage() {
@@ -504,7 +506,7 @@ function ReadPage() {
         handleToggleChrome();
         return;
       }
-      const bookRect = stage.querySelector('.ob-epub')?.getBoundingClientRect();
+      const bookRect = stage.querySelector('.ob-epub, .ob-foliate')?.getBoundingClientRect();
       if (bookRect) {
         if (event.clientX < bookRect.left) {
           viewRef.current?.prev();
@@ -548,16 +550,15 @@ function ReadPage() {
   // EPUB pagination is per spine section: with the menu open show pages within the current
   // chapter, and with the menu hidden show whole-book percentage instead of a chapter page.
   const percentLabel = t('reader.percent', { percent: Math.round((loc?.percent ?? 0) * 100) });
-  const pageIndicator =
-    format === 'epub'
-      ? chrome
-        ? totalPages
-          ? t('reader.chapterPages', { current: currentPage, total: totalPages })
-          : percentLabel
+  const pageIndicator = isReflowableFormat(format)
+    ? chrome
+      ? totalPages
+        ? t('reader.chapterPages', { current: currentPage, total: totalPages })
         : percentLabel
-      : chrome && totalPages
-        ? `${currentPage} ${t('common.of')} ${totalPages}`
-        : String(currentPage);
+      : percentLabel
+    : chrome && totalPages
+      ? `${currentPage} ${t('common.of')} ${totalPages}`
+      : String(currentPage);
 
   return (
     <div
@@ -672,6 +673,26 @@ function ReadPage() {
             chromeVisible={chrome}
           />
         )}
+        {showReader && data && (format === 'fb2' || format === 'mobi' || format === 'azw3') && (
+          <FoliateView
+            ref={viewRef}
+            data={data}
+            format={format}
+            settings={settings}
+            theme={theme}
+            initialLocation={startRef.current.location}
+            initialPercent={startRef.current.percent}
+            annotations={annotations}
+            onReady={handleViewReady}
+            onLocation={handleLocation}
+            onToc={setToc}
+            onSelection={handleSelection}
+            onSearchResults={handleSearchResults}
+            onError={handleViewError}
+            onToggleChrome={handleToggleChrome}
+            chromeVisible={chrome}
+          />
+        )}
         {showReader && data && format === 'pdf' && (
           <PdfView
             ref={viewRef}
@@ -750,7 +771,7 @@ function ReadPage() {
         open={sheet === 'menu'}
         onClose={() => setSheet(null)}
         hasBookmark={Boolean(currentBookmark)}
-        showSearch={format === 'epub' || format === 'pdf'}
+        showSearch={isReflowableFormat(format) || format === 'pdf'}
         onToggleBookmark={() => {
           toggleBookmark();
           setSheet(null);
@@ -792,7 +813,7 @@ function ReadPage() {
         onClose={closeSheet}
         bookmarks={bookmarks}
         marks={marks}
-        showPage={format !== 'epub'}
+        showPage={!isReflowableFormat(format)}
         onOpen={(row) => {
           viewRef.current?.goTo(row.location);
           setSheet(null);

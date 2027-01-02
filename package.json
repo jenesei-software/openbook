@@ -43,6 +43,7 @@
     "dompurify": "^3.5.3",
     "epubjs": "0.3.93",
     "fflate": "0.8.4",
+    "foliate-js": "1.0.1",
     "lucide-react": "^1.65.0",
     "node-unrar-js": "2.0.2",
     "pdfjs-dist": "6.5.438",

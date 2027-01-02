@@ -1,6 +1,10 @@
 import type { ReaderSettings, ReaderThemeColors } from '../lib/app/settings';
 import type { AnnotationRow } from '../lib/data/db';
 
+export function isReflowableFormat(format: string): boolean {
+  return format === 'epub' || format === 'fb2' || format === 'mobi' || format === 'azw3';
+}
+
 export interface ReaderLocation {
   percent: number;
   location: string;

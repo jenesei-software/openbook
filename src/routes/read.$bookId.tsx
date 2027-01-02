@@ -232,7 +232,12 @@ function ReadPage() {
           return;
         }
         if (sheet) {
-          setSheet(null);
+          if (sheet === 'search') {
+            searchTokenRef.current = -1;
+            viewRef.current?.cancelSearch();
+            setSearching(false);
+          }
+          setSheet((current) => (current && current !== 'menu' ? 'menu' : null));
           return;
         }
         if (selection) {
@@ -456,11 +461,15 @@ function ReadPage() {
     viewRef.current?.search(query, token);
   };
 
-  const closeSearch = () => {
-    searchTokenRef.current = -1;
-    viewRef.current?.cancelSearch();
-    setSearching(false);
-    setSheet(null);
+  // Sub-sheets are opened from the reader menu, so closing one returns to the menu
+  // instead of dismissing the whole overlay; closing the menu itself exits to the reader.
+  const closeSheet = () => {
+    if (sheet === 'search') {
+      searchTokenRef.current = -1;
+      viewRef.current?.cancelSearch();
+      setSearching(false);
+    }
+    setSheet(sheet && sheet !== 'menu' ? 'menu' : null);
   };
 
   const openSheet = (next: 'toc' | 'appearance' | 'annotations' | 'search' | 'menu') => {
@@ -711,7 +720,7 @@ function ReadPage() {
         </div>
       )}
 
-      {showReader && viewReady && !sheet && !noteDraft && (
+      {chrome && showReader && viewReady && !sheet && !noteDraft && (
         <ReaderChromeButton
           theme={theme}
           label={t('reader.menu')}
@@ -742,7 +751,7 @@ function ReadPage() {
 
       <ReaderTocSheet
         open={sheet === 'toc'}
-        onClose={() => setSheet(null)}
+        onClose={closeSheet}
         toc={toc}
         activeIndex={activeTocIndex}
         onSelect={(location) => {
@@ -753,7 +762,7 @@ function ReadPage() {
 
       <ReaderSearchSheet
         open={sheet === 'search'}
-        onClose={closeSearch}
+        onClose={closeSheet}
         query={searchQuery}
         onQueryChange={setSearchQuery}
         searching={searching}
@@ -768,7 +777,7 @@ function ReadPage() {
 
       <ReaderAnnotationsSheet
         open={sheet === 'annotations'}
-        onClose={() => setSheet(null)}
+        onClose={closeSheet}
         bookmarks={bookmarks}
         marks={marks}
         onOpen={(row) => {
@@ -780,7 +789,7 @@ function ReadPage() {
 
       <ReaderAppearanceSheet
         open={sheet === 'appearance'}
-        onClose={() => setSheet(null)}
+        onClose={closeSheet}
         settings={settings}
         format={format}
         onUpdate={updateReader}

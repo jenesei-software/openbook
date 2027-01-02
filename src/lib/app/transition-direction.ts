@@ -1,4 +1,4 @@
-export type PageTransitionDirection = 'up' | 'forward' | 'back';
+export type PageTransitionDirection = 'forward' | 'back';
 
 function pathSegments(pathname: string): string[] {
   return pathname.split('/').filter(Boolean);
@@ -24,7 +24,7 @@ function folderChain(folderId: string, getFolderParent: (id: string) => string |
   return chain;
 }
 
-function getFolderTransitionDirection(
+export function getFolderTransitionDirection(
   fromFolder: string | null,
   toFolder: string | null,
   getFolderParent: (id: string) => string | null,
@@ -41,24 +41,11 @@ function getFolderTransitionDirection(
   return null;
 }
 
-export function getTransitionFolder(pathname: string, search: unknown): string | null {
-  if (pathname !== '/library' || !search || typeof search !== 'object') return null;
-  const folder = (search as { folder?: unknown }).folder;
-  return typeof folder === 'string' && folder && folder !== '__root__' ? folder : null;
-}
-
 export function getPageTransitionDirection(
   fromPathname: string | null,
   toPathname: string,
-  fromFolder: string | null = null,
-  toFolder: string | null = null,
-  getFolderParent: (id: string) => string | null = () => null,
 ): PageTransitionDirection | null {
-  if (!fromPathname) return null;
-  if (fromPathname === toPathname) {
-    if (fromPathname !== '/library') return null;
-    return getFolderTransitionDirection(fromFolder, toFolder, getFolderParent);
-  }
+  if (!fromPathname || fromPathname === toPathname) return null;
 
   // Book and collection details are leaves of the navigation tree: entering them goes
   // deeper (slide forward), leaving them returns to the parent (slide back).
@@ -76,9 +63,9 @@ export function getPageTransitionDirection(
   const to = pathSegments(toPathname);
   const goingDeeper =
     from.length > 0 && from.length < to.length && from.every((segment, index) => to[index] === segment);
+  if (goingDeeper) return 'forward';
   const goingBack =
     to.length > 0 && to.length < from.length && to.every((_segment, index) => from[index] === to[index]);
-  if (goingDeeper) return 'forward';
   if (goingBack) return 'back';
-  return 'up';
+  return null;
 }

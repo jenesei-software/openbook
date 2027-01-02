@@ -13,6 +13,7 @@ import { ChevronRight, Folder, RefreshCw, Search, Upload, X } from '../component
 import { UploadBooksModal } from '../components/upload-books-modal';
 import { useAuth } from '../lib/app/auth';
 import { useSettingsStore } from '../lib/app/settings';
+import { getFolderTransitionDirection, type PageTransitionDirection } from '../lib/app/transition-direction';
 import type { FolderRow, ItemRow, ProgressRow } from '../lib/data/db';
 import { useDownloadsMap, useFoldersList, useItems, useProgressMap } from '../lib/data/queries';
 import { deviceStatusOf, isFinished, isReading, readPercent } from '../lib/data/status';
@@ -391,7 +392,7 @@ function LibraryPage() {
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [rows.length, containerWidth, columns, searching, filterActive, currentId, group, preserveFolders]);
+  }, [rows.length, containerWidth, columns, searching, filterActive, currentId, sourceTab, group, preserveFolders]);
 
   const rowVirtualizer = useWindowVirtualizer({
     count: rows.length,
@@ -427,6 +428,41 @@ function LibraryPage() {
       : flatMode || searching || filterActive || breadcrumbs.length > 0
         ? t('library.empty')
         : t('library.emptyServer');
+
+  // Animate only the grid area when the folder or source tab changes; the library page itself
+  // stays put and changing the page/tab in the main navigation is not animated.
+  const gridFolderId = currentId === '__root__' ? null : currentId;
+  const gridKey = `${sourceTab}:${currentId}`;
+  const gridNavRef = useRef<{
+    initialised: boolean;
+    sourceTab: 'jellyfin' | 'local';
+    folderId: string | null;
+    key: string;
+    direction: PageTransitionDirection | null;
+  }>({ initialised: false, sourceTab, folderId: null, key: '', direction: null });
+  if (!gridNavRef.current.initialised) {
+    gridNavRef.current = { initialised: true, sourceTab, folderId: gridFolderId, key: gridKey, direction: null };
+  } else if (gridNavRef.current.key !== gridKey) {
+    const previous = gridNavRef.current;
+    let nextDirection: PageTransitionDirection | null = null;
+    if (previous.sourceTab !== sourceTab) {
+      nextDirection = previous.sourceTab === 'local' && sourceTab === 'jellyfin' ? 'forward' : 'back';
+    } else if (previous.folderId !== gridFolderId) {
+      nextDirection = getFolderTransitionDirection(
+        previous.folderId,
+        gridFolderId,
+        (folderId) => folderById.get(folderId)?.parentId ?? null,
+      );
+    }
+    gridNavRef.current = {
+      initialised: true,
+      sourceTab,
+      folderId: gridFolderId,
+      key: gridKey,
+      direction: nextDirection,
+    };
+  }
+  const gridDirection = gridNavRef.current.direction;
 
   return (
     <div className='flex flex-col gap-4'>
@@ -598,75 +634,77 @@ function LibraryPage() {
       </div>
 
       <div ref={wrapperRef} className='w-full'>
-        {rows.length === 0 ? (
-          (syncing || !initialized) && items.length === 0 ? (
-            <BookGridSkeleton columns={columns} rows={2} />
+        <div key={gridKey} className={cn('w-full', gridDirection && `ob-library-grid--${gridDirection}`)}>
+          {rows.length === 0 ? (
+            (syncing || !initialized) && items.length === 0 ? (
+              <BookGridSkeleton columns={columns} rows={2} />
+            ) : (
+              <StateView
+                icon={!grouped && isRootView && showFolderView ? <Folder size={26} /> : <Search size={26} />}
+                title={emptyTitle}
+                minHeight='calc(100dvh - 290px)'
+                contained={false}
+              />
+            )
           ) : (
-            <StateView
-              icon={!grouped && isRootView && showFolderView ? <Folder size={26} /> : <Search size={26} />}
-              title={emptyTitle}
-              minHeight='calc(100dvh - 290px)'
-              contained={false}
-            />
-          )
-        ) : (
-          <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
-            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-              const row = rows[virtualRow.index];
-              if (!row) return null;
-              const rowStyle: React.CSSProperties = {
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                transform: `translateY(${virtualRow.start - scrollMargin}px)`,
-              };
-              if (row.type === 'header') {
+            <div ref={listRef} style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
+              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const row = rows[virtualRow.index];
+                if (!row) return null;
+                const rowStyle: React.CSSProperties = {
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${virtualRow.start - scrollMargin}px)`,
+                };
+                if (row.type === 'header') {
+                  return (
+                    <div
+                      key={virtualRow.key}
+                      data-index={virtualRow.index}
+                      ref={rowVirtualizer.measureElement}
+                      className='flex items-baseline justify-between gap-2 pb-3 pt-2'
+                      style={rowStyle}
+                    >
+                      <h2 className='min-w-0 truncate text-base font-bold sm:text-lg'>{row.title}</h2>
+                      <span className='shrink-0 text-xs text-[var(--muted)]'>
+                        {t('library.count', { count: row.count })}
+                      </span>
+                    </div>
+                  );
+                }
                 return (
                   <div
                     key={virtualRow.key}
                     data-index={virtualRow.index}
                     ref={rowVirtualizer.measureElement}
-                    className='flex items-baseline justify-between gap-2 pb-3 pt-2'
-                    style={rowStyle}
+                    className='ob-card-grid pb-5'
+                    style={{ ...rowStyle, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
                   >
-                    <h2 className='min-w-0 truncate text-base font-bold sm:text-lg'>{row.title}</h2>
-                    <span className='shrink-0 text-xs text-[var(--muted)]'>
-                      {t('library.count', { count: row.count })}
-                    </span>
+                    {row.entries.map((entry) =>
+                      entry.kind === 'folder' ? (
+                        <FolderCard
+                          key={`folder-${entry.folder.id}`}
+                          folder={entry.folder}
+                          bookCount={countForFolder(entry.folder.id)}
+                          onOpen={() => openFolder(entry.folder.id)}
+                        />
+                      ) : (
+                        <BookCard
+                          key={entry.item.id}
+                          item={entry.item}
+                          progress={progressMap.get(entry.item.id)}
+                          download={downloadsMap.get(entry.item.id)}
+                        />
+                      ),
+                    )}
                   </div>
                 );
-              }
-              return (
-                <div
-                  key={virtualRow.key}
-                  data-index={virtualRow.index}
-                  ref={rowVirtualizer.measureElement}
-                  className='ob-card-grid pb-5'
-                  style={{ ...rowStyle, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-                >
-                  {row.entries.map((entry) =>
-                    entry.kind === 'folder' ? (
-                      <FolderCard
-                        key={`folder-${entry.folder.id}`}
-                        folder={entry.folder}
-                        bookCount={countForFolder(entry.folder.id)}
-                        onOpen={() => openFolder(entry.folder.id)}
-                      />
-                    ) : (
-                      <BookCard
-                        key={entry.item.id}
-                        item={entry.item}
-                        progress={progressMap.get(entry.item.id)}
-                        download={downloadsMap.get(entry.item.id)}
-                      />
-                    ),
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       <UploadBooksModal

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAppearance, DEFAULT_APPEARANCE, PRIMARY_COLOR_HEX } from '../app/theme';
-import { getPageTransitionDirection, getTransitionFolder } from '../app/transition-direction';
+import { getFolderTransitionDirection, getPageTransitionDirection } from '../app/transition-direction';
 import type { DownloadRow, ItemRow, ProgressRow } from '../data/db';
 import { sanitizeFileName } from '../data/downloads';
 import { deviceStatusOf, formatBytes, isFinished, isOnDevice, isReading, readPercent } from '../data/status';
@@ -193,30 +193,23 @@ describe('page transition direction', () => {
     expect(getPageTransitionDirection('/book/epub-1', '/library')).toBe('back');
   });
 
-  it('keeps top-level tab switches on the up transition', () => {
-    expect(getPageTransitionDirection('/', '/library')).toBe('up');
-    expect(getPageTransitionDirection('/library', '/collections')).toBe('up');
-    expect(getPageTransitionDirection('/collections', '/downloads')).toBe('up');
+  it('does not animate top-level tab switches', () => {
+    expect(getPageTransitionDirection('/', '/library')).toBeNull();
+    expect(getPageTransitionDirection('/library', '/collections')).toBeNull();
+    expect(getPageTransitionDirection('/collections', '/downloads')).toBeNull();
   });
 
-  it('follows library folder tree depth through search params', () => {
+  it('follows library folder tree depth for the grid animation', () => {
     const parents: Record<string, string | null> = { root: null, sub: 'root', nested: 'sub', other: 'root' };
     const parentOf = (id: string) => parents[id] ?? null;
-    expect(getPageTransitionDirection('/library', '/library', null, 'root', parentOf)).toBe('forward');
-    expect(getPageTransitionDirection('/library', '/library', 'root', 'sub', parentOf)).toBe('forward');
-    expect(getPageTransitionDirection('/library', '/library', 'sub', 'nested', parentOf)).toBe('forward');
-    expect(getPageTransitionDirection('/library', '/library', 'nested', 'sub', parentOf)).toBe('back');
-    expect(getPageTransitionDirection('/library', '/library', 'sub', 'root', parentOf)).toBe('back');
-    expect(getPageTransitionDirection('/library', '/library', 'root', null, parentOf)).toBe('back');
-    expect(getPageTransitionDirection('/library', '/library', 'sub', 'sub', parentOf)).toBeNull();
-    expect(getPageTransitionDirection('/library', '/library', 'sub', 'other', parentOf)).toBeNull();
-  });
-
-  it('extracts only a real library folder from search params', () => {
-    expect(getTransitionFolder('/library', { folder: 'sub' })).toBe('sub');
-    expect(getTransitionFolder('/library', { folder: '__root__' })).toBeNull();
-    expect(getTransitionFolder('/library', { source: 'local' })).toBeNull();
-    expect(getTransitionFolder('/collections', { folder: 'sub' })).toBeNull();
+    expect(getFolderTransitionDirection(null, 'root', parentOf)).toBe('forward');
+    expect(getFolderTransitionDirection('root', 'sub', parentOf)).toBe('forward');
+    expect(getFolderTransitionDirection('sub', 'nested', parentOf)).toBe('forward');
+    expect(getFolderTransitionDirection('nested', 'sub', parentOf)).toBe('back');
+    expect(getFolderTransitionDirection('sub', 'root', parentOf)).toBe('back');
+    expect(getFolderTransitionDirection('root', null, parentOf)).toBe('back');
+    expect(getFolderTransitionDirection('sub', 'sub', parentOf)).toBeNull();
+    expect(getFolderTransitionDirection('sub', 'other', parentOf)).toBeNull();
   });
 });
 

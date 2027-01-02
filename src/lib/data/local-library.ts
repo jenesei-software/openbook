@@ -101,18 +101,20 @@ function allElementTexts(root: Document | Element, localName: string): string[] 
 }
 
 async function inspectEpub(file: File): Promise<LocalImportInfo> {
-  const JSZip = (await import('jszip')).default;
-  const zip = await JSZip.loadAsync(file);
-  const containerEntry = zip.file('META-INF/container.xml');
-  if (!containerEntry) return {};
+  const { strFromU8, unzipSync } = await import('fflate');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const containerBytes = unzipSync(bytes, {
+    filter: (entry) => entry.name === 'META-INF/container.xml',
+  })['META-INF/container.xml'];
+  if (!containerBytes) return {};
   const parser = new DOMParser();
-  const container = parser.parseFromString(await containerEntry.async('text'), 'application/xml');
+  const container = parser.parseFromString(strFromU8(containerBytes), 'application/xml');
   const rootfile = Array.from(container.getElementsByTagName('*')).find((el) => el.localName === 'rootfile');
   const opfPath = rootfile?.getAttribute('full-path');
   if (!opfPath) return {};
-  const opfEntry = zip.file(opfPath);
-  if (!opfEntry) return {};
-  const opf = parser.parseFromString(await opfEntry.async('text'), 'application/xml');
+  const opfBytes = unzipSync(bytes, { filter: (entry) => entry.name === opfPath })[opfPath];
+  if (!opfBytes) return {};
+  const opf = parser.parseFromString(strFromU8(opfBytes), 'application/xml');
   const metadataNode = Array.from(opf.getElementsByTagName('*')).find((el) => el.localName === 'metadata') ?? opf;
   const title = firstElementText(metadataNode, 'title');
   const authors = allElementTexts(metadataNode, 'creator');
@@ -150,11 +152,13 @@ async function inspectEpub(file: File): Promise<LocalImportInfo> {
   let cover: Blob | undefined;
   if (coverItem?.href) {
     const path = resolveArchivePath(opfPath.replace(/\/[^/]*$/, ''), coverItem.href);
-    const entry = zip.file(path) ?? zip.file(coverItem.href);
-    if (entry) {
-      const blob = await entry.async('blob');
+    const entries = unzipSync(bytes, {
+      filter: (entry) => entry.name === path || entry.name === coverItem.href,
+    });
+    const coverBytes = entries[path] ?? entries[coverItem.href];
+    if (coverBytes) {
       const type = coverItem.mediaType || mimeForName(coverItem.href);
-      cover = blob.type ? blob : new Blob([blob], { type });
+      cover = new Blob([coverBytes as unknown as BlobPart], { type });
     }
   }
   return { title, authors, language, overview, year, cover };
@@ -200,19 +204,20 @@ async function inspectPdf(file: File): Promise<LocalImportInfo> {
 }
 
 async function inspectCbz(file: File): Promise<LocalImportInfo> {
-  const JSZip = (await import('jszip')).default;
-  const zip = await JSZip.loadAsync(file);
-  const names = naturalSort(
-    Object.values(zip.files)
-      .filter((entry) => !entry.dir && IMAGE_EXTENSION.test(entry.name) && !isIgnoredEntry(entry.name))
-      .map((entry) => entry.name),
-  );
-  const first = names[0];
+  const { unzipSync } = await import('fflate');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const names: string[] = [];
+  unzipSync(bytes, {
+    filter: (entry) => {
+      if (IMAGE_EXTENSION.test(entry.name) && !isIgnoredEntry(entry.name)) names.push(entry.name);
+      return false;
+    },
+  });
+  const first = naturalSort(names)[0];
   if (!first) return {};
-  const entry = zip.file(first);
-  if (!entry) return {};
-  const blob = await entry.async('blob');
-  return { cover: blob.type ? blob : new Blob([blob], { type: mimeForName(first) }) };
+  const coverBytes = unzipSync(bytes, { filter: (entry) => entry.name === first })[first];
+  if (!coverBytes) return {};
+  return { cover: new Blob([coverBytes as unknown as BlobPart], { type: mimeForName(first) }) };
 }
 
 async function inspectCbr(file: File): Promise<LocalImportInfo> {

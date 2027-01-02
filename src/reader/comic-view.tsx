@@ -83,18 +83,22 @@ export const ComicView = forwardRef<ReaderViewHandle, ComicViewProps>(function C
         const zipArchive = kind === 'zip' || (kind === 'unknown' && format === 'cbz');
 
         if (zipArchive) {
-          const JSZip = (await import('jszip')).default;
-          const zip = await JSZip.loadAsync(data);
+          const { unzipSync } = await import('fflate');
+          const bytes = new Uint8Array(data);
+          const collected: string[] = [];
+          unzipSync(bytes, {
+            filter: (entry) => {
+              if (IMAGE_EXTENSION.test(entry.name) && !isIgnoredEntry(entry.name)) collected.push(entry.name);
+              return false;
+            },
+          });
           if (disposed) return;
-          names = naturalSort(
-            Object.values(zip.files)
-              .filter((entry) => !entry.dir && IMAGE_EXTENSION.test(entry.name) && !isIgnoredEntry(entry.name))
-              .map((entry) => entry.name),
-          );
+          names = naturalSort(collected);
           loader = async (index) => {
-            const file = zip.file(names[index]);
-            if (!file) throw new Error('Page not found in archive.');
-            return file.async('blob');
+            const name = names[index];
+            const pageBytes = unzipSync(bytes, { filter: (entry) => entry.name === name })[name];
+            if (!pageBytes) throw new Error('Page not found in archive.');
+            return new Blob([pageBytes as unknown as BlobPart]);
           };
         } else {
           const wasmBinary = await fetch(unrarWasmUrl).then((response) => response.arrayBuffer());
